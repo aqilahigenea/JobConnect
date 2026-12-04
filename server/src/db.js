@@ -13,15 +13,15 @@ function buildSslConfig() {
 
   const sslOptions = { rejectUnauthorized: true };
 
-  // Cek CA_PATH dari .env, atau gunakan sertifikat default di folder database/certs
-  const envCaPath = process.env.CA_PATH ? process.env.CA_PATH.trim() : '';
-  const defaultCaPath = path.resolve(__dirname, '../../database/certs/isrgrootx1.pem');
-  const resolvedCaPath = envCaPath
-    ? path.resolve(__dirname, '..', envCaPath)
-    : defaultCaPath;
+  // Pertama coba server/certs/isrgrootx1.pem, jika tidak ada coba ../database/certs/isrgrootx1.pem
+  const caCandidates = [
+    path.join(__dirname, '../certs/isrgrootx1.pem'),
+    path.join(__dirname, '../../database/certs/isrgrootx1.pem'),
+  ];
 
-  if (fs.existsSync(resolvedCaPath)) {
-    sslOptions.ca = fs.readFileSync(resolvedCaPath, 'utf8');
+  const foundCaPath = caCandidates.find((caPath) => fs.existsSync(caPath));
+  if (foundCaPath) {
+    sslOptions.ca = fs.readFileSync(foundCaPath, 'utf8');
   }
 
   return sslOptions;
