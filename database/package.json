@@ -1,0 +1,20 @@
+{
+  "name": "jobconnect-database",
+  "version": "1.0.0",
+  "description": "Skrip setup database JobConnect (TiDB Cloud / MySQL lokal)",
+  "main": "setup.js",
+  "scripts": {
+    "setup": "node setup.js",
+    "reset": "node setup.js --reset"
+  },
+  "keywords": ["jobconnect", "tidb", "mysql", "database"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mysql2": "^3.11.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
