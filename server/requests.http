@@ -1,0 +1,173 @@
+@baseUrl = http://localhost:3000
+@token = GANTI_DENGAN_JWT_TOKEN
+@employerKey = GANTI_DENGAN_EMPLOYER_KEY
+
+### Health Check
+GET {{baseUrl}}/
+
+### ── AUTH ─────────────────────────────────────────────────────
+
+### Register Mahasiswa
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nama": "Mahasiswa Padang",
+  "email": "mahasiswa@student.unand.ac.id",
+  "password": "password123"
+}
+
+### Login Mahasiswa
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "mahasiswa@student.unand.ac.id",
+  "password": "password123"
+}
+
+### ── LOWONGAN & KATEGORI ──────────────────────────────────────
+
+### Daftar Kategori (job_types & fields)
+GET {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+
+### Daftar Lowongan Dibuka (opsional filter ?type=&field=)
+GET {{baseUrl}}/jobs?type=1&field=6
+Authorization: Bearer {{token}}
+
+### Detail Lowongan (otomatis catat ke viewed_jobs)
+GET {{baseUrl}}/jobs/1
+Authorization: Bearer {{token}}
+
+### ── LAMARAN ──────────────────────────────────────────────────
+
+### Kirim Lamaran (ganti path file PDF sesuai file lokal)
+POST {{baseUrl}}/applications
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----JobConnectBoundary
+
+------JobConnectBoundary
+Content-Disposition: form-data; name="job_id"
+
+1
+------JobConnectBoundary
+Content-Disposition: form-data; name="catatan"
+
+Saya siap bekerja sesuai jadwal kuliah
+------JobConnectBoundary
+Content-Disposition: form-data; name="cv"; filename="cv.pdf"
+Content-Type: application/pdf
+
+< ./cv.pdf
+------JobConnectBoundary--
+
+### Daftar Lamaran Saya
+GET {{baseUrl}}/applications
+Authorization: Bearer {{token}}
+
+### Detail Satu Lamaran
+GET {{baseUrl}}/applications/1
+Authorization: Bearer {{token}}
+
+### Unduh CV Lamaran
+GET {{baseUrl}}/applications/1/cv
+Authorization: Bearer {{token}}
+
+### Ubah Catatan Lamaran (hanya saat status masih dikirim)
+PUT {{baseUrl}}/applications/1
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----JobConnectBoundary
+
+------JobConnectBoundary
+Content-Disposition: form-data; name="catatan"
+
+Catatan diperbarui
+------JobConnectBoundary--
+
+### Batalkan Lamaran
+DELETE {{baseUrl}}/applications/1
+Authorization: Bearer {{token}}
+
+### ── PREFERENSI ───────────────────────────────────────────────
+
+### Buat Preferensi Awal
+POST {{baseUrl}}/preferences
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "job_type_ids": [1, 2],
+  "field_ids": [1, 2]
+}
+
+### Lihat Preferensi
+GET {{baseUrl}}/preferences
+Authorization: Bearer {{token}}
+
+### Ubah Preferensi
+PUT {{baseUrl}}/preferences
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "job_type_ids": [1],
+  "field_ids": [1]
+}
+
+### Hapus Preferensi
+DELETE {{baseUrl}}/preferences
+Authorization: Bearer {{token}}
+
+### ── NOTIFIKASI ───────────────────────────────────────────────
+
+### Sinkronisasi Notifikasi
+POST {{baseUrl}}/notifications/sync?since=2026-01-01T00:00:00.000Z
+Authorization: Bearer {{token}}
+
+### Riwayat Notifikasi
+GET {{baseUrl}}/notifications
+Authorization: Bearer {{token}}
+
+### Tandai Notifikasi Dibaca
+PATCH {{baseUrl}}/notifications/1/read
+Authorization: Bearer {{token}}
+
+### ── SIMULASI EMPLOYER ────────────────────────────────────────
+
+### Tambah Lowongan Baru
+POST {{baseUrl}}/employer/jobs
+X-Employer-Key: {{employerKey}}
+Content-Type: application/json
+
+{
+  "judul": "Asisten Lab Komputer",
+  "nama_pemberi_kerja": "Laboratorium Informatika Padang",
+  "deskripsi": "Membantu praktikum mahasiswa tingkat awal.",
+  "syarat": "Mahasiswa IT minimal semester 4.",
+  "kompensasi": "Rp 750.000/bulan",
+  "job_type_id": 1,
+  "field_id": 1,
+  "alamat": "Limau Manis, Pauh, Kota Padang",
+  "latitude": -0.9144,
+  "longitude": 100.4582,
+  "kontak": "WA: 0812-0000-1111",
+  "deadline_at": "2027-01-15T23:59:59.000Z"
+}
+
+### Tutup Lowongan
+PATCH {{baseUrl}}/employer/jobs/1/close
+X-Employer-Key: {{employerKey}}
+
+### Ubah Status Lamaran Manual
+PATCH {{baseUrl}}/employer/applications/1/status
+X-Employer-Key: {{employerKey}}
+Content-Type: application/json
+
+{
+  "status": "diproses"
+}
+
+### Lihat Semua Lamaran (Employer)
+GET {{baseUrl}}/employer/applications
+X-Employer-Key: {{employerKey}}

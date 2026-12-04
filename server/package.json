@@ -1,0 +1,30 @@
+{
+  "name": "jobconnect-server",
+  "version": "1.0.0",
+  "description": "REST API Backend untuk aplikasi mobile JobConnect (Node.js + Express + TiDB/MySQL)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test/smoke.js"
+  },
+  "keywords": [
+    "jobconnect",
+    "express",
+    "rest-api",
+    "tidb",
+    "mysql"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "mysql2": "^3.11.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

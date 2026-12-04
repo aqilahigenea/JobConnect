@@ -1,0 +1,13 @@
+# File .env mengandung kredensial rahasia; JANGAN masuk ke Git
+.env
+
+# Dependensi Node.js
+node_modules/
+
+# Log
+*.log
+npm-debug.log*
+
+# Sistem Operasi
+.DS_Store
+Thumbs.db
