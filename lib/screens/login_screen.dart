@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/user_session.dart';
 import '../routes/app_routes.dart';
+import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
@@ -27,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = false;
   bool _submitted = false; // true setelah tombol Masuk pernah ditekan
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -49,15 +51,56 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // (3) dijalankan saat tombol Masuk ditekan
-  void _onLoginPressed() {
+  Future<void> _onLoginPressed() async {
     _submitted = true;
     final isValid = _formKey.currentState?.validate() ?? false;
-    if (!isValid) return;
+    if (!isValid || _isLoading) return;
 
-    final email = _idController.text.trim();
-    UserSession().login(email);
+    final identifier = _idController.text.trim();
+    final password = _passwordController.text;
 
-    Navigator.pushReplacementNamed(context, AppRoutes.home);
+    // Jika bukan email (misal NIM), gunakan sesi lokal offline
+    if (!identifier.contains('@')) {
+      UserSession().login(identifier);
+      Navigator.pushReplacementNamed(context, AppRoutes.home);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final result = await ApiService().login(
+        email: identifier,
+        password: password,
+      );
+      if (!mounted) return;
+
+      final token = result['token']?.toString() ?? '';
+      final user = result['user'] as Map<String, dynamic>?;
+      UserSession().setAuthSession(
+        token: token,
+        email: user?['email']?.toString() ?? identifier,
+        name: user?['nama']?.toString(),
+        apiUserId: user?['id'] is int
+            ? user!['id'] as int
+            : int.tryParse(user?['id']?.toString() ?? ''),
+      );
+
+      Navigator.pushReplacementNamed(context, AppRoutes.home);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: AppColors.error,
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   void _goToRegister() {
@@ -201,9 +244,9 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: AppSpacing.lg),
             // (6) tombol memanggil _onLoginPressed
             PrimaryButton(
-              label: 'Masuk',
-              trailingIcon: Icons.arrow_forward,
-              onPressed: _onLoginPressed,
+              label: _isLoading ? 'Memproses...' : 'Masuk',
+              trailingIcon: _isLoading ? null : Icons.arrow_forward,
+              onPressed: _isLoading ? null : _onLoginPressed,
             ),
           ],
         ),

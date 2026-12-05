@@ -1,7 +1,10 @@
 import '../models/job.dart';
+import '../services/api_service.dart';
+import 'user_session.dart';
 
-/// Sumber data sementara (dummy). Nanti bisa diganti API/database.
+/// Sumber data lowongan dari JobConnect API (dengan fallback data dummy untuk mode offline/test).
 class JobRepository {
+  static final List<Job> _cachedApiJobs = [];
   static List<Job> get _jobs => [
     Job(
       id: '1',
@@ -258,15 +261,47 @@ class JobRepository {
 
   /// simulateError: true -> sengaja gagal untuk menguji error state.
   Future<List<Job>> fetchJobs({bool simulateError = false}) async {
-    await Future.delayed(const Duration(seconds: 2));
     if (simulateError) {
+      await Future.delayed(const Duration(seconds: 2));
       throw Exception('Gagal memuat data. Periksa koneksi internet.');
     }
+
+    final token = UserSession().token;
+    if (token != null && token.isNotEmpty) {
+      final rawList = await ApiService().getJobs(token);
+      final jobs = rawList.map(Job.fromApiJson).toList();
+      _cachedApiJobs
+        ..clear()
+        ..addAll(jobs);
+      return jobs;
+    }
+
+    await Future.delayed(const Duration(seconds: 2));
     return _jobs;
+  }
+
+  /// Ambil detail lowongan lengkap dari API (deskripsi, syarat, kontak, koordinat).
+  Future<Job?> fetchJobDetail(String id) async {
+    final token = UserSession().token;
+    if (token != null && token.isNotEmpty) {
+      final raw = await ApiService().getJobDetail(token, id);
+      final detailJob = Job.fromApiJson(raw);
+      final idx = _cachedApiJobs.indexWhere((j) => j.id == id);
+      if (idx >= 0) {
+        _cachedApiJobs[idx] = detailJob;
+      } else {
+        _cachedApiJobs.add(detailJob);
+      }
+      return detailJob;
+    }
+    return findById(id);
   }
 
   /// FR-05: Ambil detail lowongan berdasarkan ID (digunakan saat notifikasi diketuk).
   Job? findById(String id) {
+    for (final j in _cachedApiJobs) {
+      if (j.id == id) return j;
+    }
     for (final j in _jobs) {
       if (j.id == id) return j;
     }
@@ -280,9 +315,12 @@ class JobRepository {
     String typeFilter = 'Semua',
   }) {
     final q = query.trim().toLowerCase();
+    final filterLower = typeFilter.toLowerCase();
     return source.where((job) {
-      final matchesType =
-          typeFilter == 'Semua' || job.type.toLowerCase() == typeFilter.toLowerCase();
+      final jobTypeLower = job.type.toLowerCase();
+      final matchesType = typeFilter == 'Semua' ||
+          jobTypeLower == filterLower ||
+          (filterLower == 'paruh waktu' && jobTypeLower == 'part-time');
       if (!matchesType) return false;
       if (q.isEmpty) return true;
 
@@ -305,4 +343,4 @@ class JobRepository {
           inResponsibilities;
     }).toList();
   }
-}
+}

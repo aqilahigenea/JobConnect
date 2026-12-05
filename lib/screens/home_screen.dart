@@ -8,6 +8,7 @@ import '../data/user_session.dart';
 import '../models/job.dart';
 import '../models/notifikasi.dart';
 import '../routes/app_routes.dart';
+import '../services/local_notification_service.dart';
 import '../widgets/state_views.dart';
 
 // (1) Status tampilan
@@ -77,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
   final bool _simulateError = false;
   StreamSubscription<NotifikasiItem>? _notifSub;
+  Timer? _deadlineCheckTimer;
   NotifikasiItem? _activeBannerNotif;
 
   @override
@@ -84,6 +86,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _loadJobs();
     _listenToNotifications();
+    _startPeriodicDeadlineCheck();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      LocalNotificationService().requestPermissionIfNeeded();
+    });
   }
 
   void _listenToNotifications() {
@@ -92,18 +98,22 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _activeBannerNotif = notif;
       });
-      Future.delayed(const Duration(seconds: 6), () {
-        if (mounted && _activeBannerNotif?.id == notif.id) {
-          setState(() {
-            _activeBannerNotif = null;
-          });
-        }
-      });
+    });
+  }
+
+  void _startPeriodicDeadlineCheck() {
+    _deadlineCheckTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted || _jobs.isEmpty) return;
+      NotifikasiRepository().periksaPengingatBatasAkhir(
+        userId: UserSession().currentUserId,
+        semuaLowongan: _jobs,
+      );
     });
   }
 
   @override
   void dispose() {
+    _deadlineCheckTimer?.cancel();
     _notifSub?.cancel();
     _searchController.dispose();
     super.dispose();

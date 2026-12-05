@@ -71,8 +71,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     if (yakin != true || !mounted) return;
 
-    // Kembali ke route awal (LoginScreen) dan hapus riwayat navigasi sebelumnya.
-    Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+    UserSession().logout();
+    // Kembali ke route login dan hapus riwayat navigasi sebelumnya.
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
   Future<void> _hapusPreferensi() async {

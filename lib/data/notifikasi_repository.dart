@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/job.dart';
 import '../models/notifikasi.dart';
+import '../services/local_notification_service.dart';
 import 'lowongan_dilihat_repository.dart';
 
 /// Data & service layer untuk sistem Notifikasi JobConnect (FR-05, FR-10, FR-15).
@@ -95,6 +96,13 @@ class NotifikasiRepository {
         _items.insert(0, item);
         generated.add(item);
         _newNotifController.add(item);
+        unawaited(
+          LocalNotificationService().showDeadlineNotification(
+            job: job,
+            title: item.judul,
+            body: item.pesan,
+          ),
+        );
       }
     }
 
@@ -132,6 +140,13 @@ class NotifikasiRepository {
     _items.insert(0, item);
     _notify();
     _newNotifController.add(item);
+    unawaited(
+      LocalNotificationService().showDeadlineNotification(
+        job: job,
+        title: item.judul,
+        body: item.pesan,
+      ),
+    );
     return item;
   }
 
@@ -150,6 +165,20 @@ class NotifikasiRepository {
     final index = _items.indexWhere((n) => n.id == notifikasiId);
     if (index >= 0 && !_items[index].isRead) {
       _items[index] = _items[index].copyWith(isRead: true);
+      _notify();
+    }
+  }
+
+  /// Tandai notifikasi berdasarkan ID tujuan (misal saat notifikasi HP diketuk)
+  void tandaiDibacaByTujuan(String idTujuan) {
+    bool changed = false;
+    for (int i = 0; i < _items.length; i++) {
+      if (_items[i].idTujuan == idTujuan && !_items[i].isRead) {
+        _items[i] = _items[i].copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (changed) {
       _notify();
     }
   }

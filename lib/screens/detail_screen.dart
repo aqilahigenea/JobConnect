@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../data/job_repository.dart';
 import '../data/lowongan_dilihat_repository.dart';
 import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 import '../models/job.dart';
 import '../models/lamaran.dart';
 import '../routes/app_routes.dart';
+import '../services/location_service.dart';
+import '../services/route_service.dart';
 
 // Warna dari desain Figma
 const _bg = Color(0xFFF9F9FF);
@@ -30,11 +33,13 @@ class DetailScreen extends StatefulWidget {
 }
 
 class _DetailScreenState extends State<DetailScreen> {
-  Job get item => widget.item;
+  late Job _job;
+  Job get item => _job;
 
   @override
   void initState() {
     super.initState();
+    _job = widget.item;
     // FR-05: Dicatat otomatis saat pengguna membuka detail lowongan (PRD 2.5)
     final userId = UserSession().currentUserId;
     LowonganDilihatRepository().catatDilihat(
@@ -49,6 +54,22 @@ class _DetailScreenState extends State<DetailScreen> {
         semuaLowongan: [item],
       );
     });
+
+    _loadFullJobDetail();
+  }
+
+  Future<void> _loadFullJobDetail() async {
+    if (!UserSession().isApiAuthenticated) return;
+    try {
+      final detailed = await JobRepository().fetchJobDetail(_job.id);
+      if (mounted && detailed != null) {
+        setState(() {
+          _job = detailed;
+        });
+      }
+    } catch (_) {
+      // Tetap gunakan data ringkasan yang sudah ada jika detail gagal dimuat
+    }
   }
 
   Future<void> _lamarPekerjaan() async {
@@ -620,8 +641,11 @@ class _DetailScreenState extends State<DetailScreen> {
                         color: _blue.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.apartment,
-                          size: 14, color: _blue),
+                      child: Icon(
+                        item.isRemote ? Icons.public : Icons.apartment,
+                        size: 14,
+                        color: _blue,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -909,7 +933,10 @@ class _MetaTile extends StatelessWidget {
   }
 }
 
-/// Widget Peta Interaktif Lokasi Kerja (FR-04)
+/// Widget Peta Interaktif Lokasi Kerja (FR-04):
+/// - Kerja remote: hanya menampilkan posisi GPS pengguna saat ini di peta.
+/// - Kerja dengan lokasi kantor: menampilkan posisi GPS pengguna, lokasi tempat kerja
+///   dari database, jarak garis lurus (FR-04), serta rute dari posisi sekarang ke tempat kerja.
 class _InteractiveLocationMap extends StatefulWidget {
   final Job item;
 
@@ -922,15 +949,39 @@ class _InteractiveLocationMap extends StatefulWidget {
 
 class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
   late final MapController _mapController;
+  bool _mapReady = false;
   bool _showTooltip = true;
   double _currentZoom = 15.0;
 
-  static const _campusCoords = LatLng(-0.9146, 100.4586); // Kampus Unand Limau Manis
+  bool _isLoadingLocation = true;
+  bool _isLoadingRoute = false;
+  LocationResult? _locationResult;
+  RouteResult? _routeResult;
 
   @override
   void initState() {
     super.initState();
     _mapController = MapController();
+    _loadLocationAndRoute();
+  }
+
+  @override
+  void didUpdateWidget(covariant _InteractiveLocationMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final coordsChanged = oldWidget.item.latitude != widget.item.latitude ||
+        oldWidget.item.longitude != widget.item.longitude ||
+        oldWidget.item.isRemote != widget.item.isRemote;
+    if (coordsChanged) {
+      if (widget.item.isRemote) {
+        _routeResult = null;
+        _isLoadingRoute = false;
+        _fitCameraToContent();
+      } else if (_userPosition != null) {
+        _loadRoute(_userPosition!);
+      } else {
+        _fitCameraToContent();
+      }
+    }
   }
 
   @override
@@ -939,40 +990,132 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
     super.dispose();
   }
 
-  LatLng get _targetCoords =>
+  LatLng? get _userPosition => _locationResult?.position;
+
+  LatLng get _workplaceCoords =>
       LatLng(widget.item.latitude, widget.item.longitude);
 
-  String get _distanceFromCampus {
-    final meters =
-        const Distance().as(LengthUnit.Meter, _campusCoords, _targetCoords);
-    if (meters < 1000) {
-      return '± ${(meters).round()} m dari Kampus Unand';
+  LatLng get _initialMapCenter {
+    if (widget.item.isRemote) {
+      return _userPosition ?? const LatLng(-0.9471, 100.4172);
     }
-    final km = meters / 1000.0;
-    return '± ${km.toStringAsFixed(1)} km dari Kampus Unand';
+    return _workplaceCoords;
+  }
+
+  Future<void> _loadLocationAndRoute() async {
+    setState(() {
+      _isLoadingLocation = true;
+      _routeResult = null;
+    });
+
+    final result = await LocationService().getCurrentPosition();
+    if (!mounted) return;
+
+    setState(() {
+      _locationResult = result;
+      _isLoadingLocation = false;
+    });
+
+    if (result.isSuccess && !widget.item.isRemote) {
+      await _loadRoute(result.position!);
+    } else {
+      _fitCameraToContent();
+    }
+  }
+
+  Future<void> _loadRoute(LatLng origin) async {
+    setState(() => _isLoadingRoute = true);
+    final route = await RouteService().fetchRoute(
+      origin: origin,
+      destination: _workplaceCoords,
+    );
+    if (!mounted) return;
+
+    setState(() {
+      _routeResult = route;
+      _isLoadingRoute = false;
+    });
+    _fitCameraToContent();
+  }
+
+  void _fitCameraToContent() {
+    if (!_mapReady) return;
+    if (widget.item.isRemote) {
+      if (_userPosition != null) {
+        _currentZoom = 15.0;
+        _mapController.move(_userPosition!, _currentZoom);
+      }
+      return;
+    }
+
+    final points = <LatLng>[
+      _workplaceCoords,
+      ?_userPosition,
+      if (_routeResult != null) ..._routeResult!.points,
+    ];
+
+    if (points.length >= 2) {
+      final bounds = LatLngBounds.fromPoints(points);
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: bounds,
+          padding: const EdgeInsets.all(42),
+          maxZoom: 16.5,
+        ),
+      );
+      _currentZoom = _mapController.camera.zoom;
+    } else {
+      _currentZoom = 15.0;
+      _mapController.move(_workplaceCoords, _currentZoom);
+    }
   }
 
   void _zoomIn() {
-    _currentZoom = (_currentZoom + 1).clamp(4.0, 18.0);
-    _mapController.move(_targetCoords, _currentZoom);
+    if (!_mapReady) return;
+    _currentZoom = (_mapController.camera.zoom + 1).clamp(4.0, 18.0);
+    _mapController.move(_mapController.camera.center, _currentZoom);
   }
 
   void _zoomOut() {
-    _currentZoom = (_currentZoom - 1).clamp(4.0, 18.0);
-    _mapController.move(_targetCoords, _currentZoom);
+    if (!_mapReady) return;
+    _currentZoom = (_mapController.camera.zoom - 1).clamp(4.0, 18.0);
+    _mapController.move(_mapController.camera.center, _currentZoom);
   }
 
   void _recenter() {
-    _currentZoom = 15.0;
-    _mapController.move(_targetCoords, 15.0);
+    _fitCameraToContent();
+  }
+
+  Future<void> _handleGpsAction() async {
+    final status = _locationResult?.status;
+    if (status == LocationStatus.serviceDisabled) {
+      await LocationService().openLocationSettings();
+    } else if (status == LocationStatus.permissionDeniedForever) {
+      await LocationService().openAppSettings();
+    }
+    await _loadLocationAndRoute();
   }
 
   Future<void> _openGoogleMaps() async {
-    final lat = widget.item.latitude;
-    final lng = widget.item.longitude;
-    final Uri uri = Uri.parse(
-      'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
-    );
+    final jobLat = widget.item.latitude;
+    final jobLng = widget.item.longitude;
+    final userPos = _userPosition;
+
+    final Uri uri;
+    if (widget.item.isRemote && userPos != null) {
+      uri = Uri.parse(
+        'https://www.google.com/maps/search/?api=1&query=${userPos.latitude},${userPos.longitude}',
+      );
+    } else if (!widget.item.isRemote && userPos != null) {
+      uri = Uri.parse(
+        'https://www.google.com/maps/dir/?api=1&origin=${userPos.latitude},${userPos.longitude}&destination=$jobLat,$jobLng&travelmode=driving',
+      );
+    } else {
+      uri = Uri.parse(
+        'https://www.google.com/maps/search/?api=1&query=$jobLat,$jobLng',
+      );
+    }
+
     try {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -983,63 +1126,119 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Membuka koordinat: $lat, $lng',
-            ),
+            content: Text('Membuka koordinat: $jobLat, $jobLng'),
           ),
         );
       }
     }
   }
 
+  List<Widget> _buildMapLayers() {
+    final userPos = _userPosition;
+    final route = _routeResult;
+    final isRemote = widget.item.isRemote;
+
+    return [
+      TileLayer(
+        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        userAgentPackageName: 'id.ac.jobconnect.app',
+      ),
+      if (!isRemote && route != null && route.points.length >= 2)
+        PolylineLayer(
+          polylines: [
+            Polyline(
+              points: route.points,
+              color: route.isRoadRoute ? _blue : _blue.withValues(alpha: 0.7),
+              strokeWidth: 4.5,
+              borderColor: Colors.white,
+              borderStrokeWidth: 1.5,
+              pattern: route.isRoadRoute
+                  ? const StrokePattern.solid()
+                  : StrokePattern.dashed(segments: const [8, 6]),
+            ),
+          ],
+        ),
+      MarkerLayer(
+        markers: [
+          if (userPos != null)
+            Marker(
+              point: userPos,
+              width: 110,
+              height: 62,
+              alignment: Alignment.center,
+              child: _buildUserGpsMarker(),
+            ),
+          if (!isRemote)
+            Marker(
+              point: _workplaceCoords,
+              width: 150,
+              height: 90,
+              alignment: Alignment.topCenter,
+              child: _buildWorkplacePinWidget(),
+            ),
+        ],
+      ),
+    ];
+  }
+
   void _openFullScreenMap() {
+    final isRemote = widget.item.isRemote;
+    final fullMapController = MapController();
+
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         child: Scaffold(
           appBar: AppBar(
             title: Text(
-              widget.item.locationName,
+              isRemote ? 'Posisi Anda (Kerja Remote)' : widget.item.locationName,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             backgroundColor: Colors.white,
             foregroundColor: _ink,
             elevation: 0.5,
             actions: [
-              IconButton(
-                icon: const Icon(Icons.open_in_new, size: 20),
-                tooltip: 'Buka di Google Maps',
-                onPressed: _openGoogleMaps,
-              ),
+              if (!isRemote || _userPosition != null)
+                IconButton(
+                  icon: const Icon(Icons.open_in_new, size: 20),
+                  tooltip: 'Buka di Google Maps',
+                  onPressed: _openGoogleMaps,
+                ),
             ],
           ),
           body: Stack(
             children: [
               FlutterMap(
+                mapController: fullMapController,
                 options: MapOptions(
-                  initialCenter: _targetCoords,
-                  initialZoom: 15.5,
+                  initialCenter: _initialMapCenter,
+                  initialZoom: 15.0,
                   minZoom: 4.0,
                   maxZoom: 19.0,
+                  onMapReady: () {
+                    if (isRemote) {
+                      if (_userPosition != null) {
+                        fullMapController.move(_userPosition!, 15.5);
+                      }
+                      return;
+                    }
+                    final pts = <LatLng>[
+                      _workplaceCoords,
+                      ?_userPosition,
+                      if (_routeResult != null) ..._routeResult!.points,
+                    ];
+                    if (pts.length >= 2) {
+                      fullMapController.fitCamera(
+                        CameraFit.bounds(
+                          bounds: LatLngBounds.fromPoints(pts),
+                          padding: const EdgeInsets.all(60),
+                          maxZoom: 16.5,
+                        ),
+                      );
+                    }
+                  },
                 ),
-                children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'id.ac.jobconnect.app',
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: _targetCoords,
-                        width: 160,
-                        height: 90,
-                        alignment: Alignment.topCenter,
-                        child: _buildPinWidget(),
-                      ),
-                    ],
-                  ),
-                ],
+                children: _buildMapLayers(),
               ),
               Positioned(
                 bottom: 24,
@@ -1068,7 +1267,11 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                           color: _blue.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.place, color: _blue, size: 22),
+                        child: Icon(
+                          isRemote ? Icons.my_location : Icons.place,
+                          color: _blue,
+                          size: 22,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -1077,7 +1280,9 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              widget.item.locationName,
+                              isRemote
+                                  ? 'Posisi Anda Saat Ini'
+                                  : widget.item.locationName,
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -1086,27 +1291,29 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              widget.item.address,
+                              _fullScreenSubtitle(),
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: _muted,
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: _openGoogleMaps,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _blue,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                      if (!isRemote) ...[
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: _openGoogleMaps,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _blue,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                          ),
+                          child: const Text('Rute', style: TextStyle(fontSize: 12)),
                         ),
-                        child: const Text('Rute', style: TextStyle(fontSize: 12)),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -1118,7 +1325,90 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
     );
   }
 
-  Widget _buildPinWidget() {
+  String _fullScreenSubtitle() {
+    if (widget.item.isRemote) {
+      if (_userPosition != null) {
+        return 'Kerja Remote • ${_userPosition!.latitude.toStringAsFixed(5)}, ${_userPosition!.longitude.toStringAsFixed(5)}';
+      }
+      return widget.item.address;
+    }
+    if (_routeResult != null) {
+      final straight =
+          RouteService.formatDistance(_routeResult!.straightLineMeters);
+      if (_routeResult!.isRoadRoute &&
+          _routeResult!.routeDistanceMeters != null &&
+          _routeResult!.durationSeconds != null) {
+        final road =
+            RouteService.formatDistance(_routeResult!.routeDistanceMeters!);
+        final dur = RouteService.formatDuration(_routeResult!.durationSeconds!);
+        return 'Jarak lurus $straight • Rute $road (± $dur)';
+      }
+      return 'Jarak garis lurus: $straight';
+    }
+    return widget.item.address;
+  }
+
+  Widget _buildUserGpsMarker() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: _blue,
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black26,
+                blurRadius: 4,
+                offset: Offset(0, 1),
+              ),
+            ],
+          ),
+          child: const Text(
+            'Posisi Anda',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: _blue.withValues(alpha: 0.22),
+                shape: BoxShape.circle,
+              ),
+            ),
+            Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                color: _blue,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWorkplacePinWidget() {
     return GestureDetector(
       onTap: () => setState(() => _showTooltip = !_showTooltip),
       child: Column(
@@ -1171,7 +1461,7 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: _blue.withValues(alpha: 0.25),
+                  color: const Color(0xFFDC2626).withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -1215,23 +1505,218 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 32,
-          height: 32,
-          child: Icon(icon, size: 18, color: _ink),
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: Icon(icon, size: 18, color: _ink),
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildMapStatusBadge() {
+    final isRemote = widget.item.isRemote;
+    String text;
+    IconData icon = Icons.near_me;
+
+    if (_isLoadingLocation) {
+      text = 'Mengambil posisi GPS saat ini...';
+      icon = Icons.gps_fixed;
+    } else if (isRemote) {
+      text = _userPosition != null
+          ? 'Kerja Remote • Posisi Anda saat ini'
+          : 'Kerja Remote • GPS tidak aktif';
+      icon = Icons.my_location;
+    } else if (_isLoadingRoute) {
+      text = 'Menghitung jarak & rute...';
+      icon = Icons.alt_route;
+    } else if (_routeResult != null) {
+      final straight =
+          RouteService.formatDistance(_routeResult!.straightLineMeters);
+      text = 'Jarak lurus: $straight (GPS)';
+      icon = Icons.straighten;
+    } else {
+      text = 'Aktifkan GPS untuk jarak & rute';
+      icon = Icons.gps_off;
+    }
+
+    return GestureDetector(
+      onTap: (!_isLoadingLocation && _userPosition == null)
+          ? _handleGpsAction
+          : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.95),
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 12, color: _blue),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: _ink,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRouteInfoSummary() {
+    if (widget.item.isRemote) {
+      if (_userPosition != null) {
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: _tile,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.my_location, size: 16, color: _blue),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Pekerjaan ini dilakukan secara remote. Peta hanya menampilkan posisi GPS Anda saat ini.',
+                  style: const TextStyle(fontSize: 12, color: _muted),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      if (!_isLoadingLocation) {
+        return _buildGpsWarningBanner(
+          'Aktifkan GPS untuk menampilkan posisi Anda saat ini di peta.',
+        );
+      }
+      return const SizedBox.shrink();
+    }
+
+    // Pekerjaan dengan tempat kerja fisik (rute + jarak garis lurus FR-04)
+    if (_routeResult != null) {
+      final straightText =
+          RouteService.formatDistance(_routeResult!.straightLineMeters);
+      final hasRoad = _routeResult!.isRoadRoute &&
+          _routeResult!.routeDistanceMeters != null &&
+          _routeResult!.durationSeconds != null;
+      final roadText = hasRoad
+          ? '${RouteService.formatDistance(_routeResult!.routeDistanceMeters!)} (± ${RouteService.formatDuration(_routeResult!.durationSeconds!)})'
+          : 'Rute langsung';
+
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: _tile,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0x4DC3C6D7)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _RouteStatItem(
+                icon: Icons.straighten,
+                label: 'Jarak Garis Lurus',
+                value: straightText,
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 28,
+              color: const Color(0xFFD5DCEB),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _RouteStatItem(
+                icon: Icons.directions_outlined,
+                label: 'Estimasi Rute',
+                value: roadText,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!_isLoadingLocation && _userPosition == null) {
+      return _buildGpsWarningBanner(
+        _locationResult?.message ??
+            'Aktifkan izin lokasi GPS untuk melihat jarak garis lurus dan rute ke tempat kerja.',
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildGpsWarningBanner(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7ED),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFFED7AA)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.location_off, size: 16, color: Color(0xFFC2410C)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF9A3412)),
+            ),
+          ),
+          TextButton(
+            onPressed: _handleGpsAction,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text(
+              'Izinkan',
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isRemote = widget.item.isRemote;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Container Peta Interaktif
         Container(
-          height: 210,
+          height: 220,
           width: double.infinity,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
@@ -1243,33 +1728,61 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
               FlutterMap(
                 mapController: _mapController,
                 options: MapOptions(
-                  initialCenter: _targetCoords,
+                  initialCenter: _initialMapCenter,
                   initialZoom: _currentZoom,
                   minZoom: 4.0,
                   maxZoom: 18.0,
                   interactionOptions: const InteractionOptions(
                     flags: InteractiveFlag.all,
                   ),
+                  onMapReady: () {
+                    _mapReady = true;
+                    _fitCameraToContent();
+                  },
                 ),
-                children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'id.ac.jobconnect.app',
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: _targetCoords,
-                        width: 140,
-                        height: 90,
-                        alignment: Alignment.topCenter,
-                        child: _buildPinWidget(),
-                      ),
-                    ],
-                  ),
-                ],
+                children: _buildMapLayers(),
               ),
+              // Overlay jika remote namun GPS belum tersedia
+              if (isRemote && !_isLoadingLocation && _userPosition == null)
+                Positioned.fill(
+                  child: Container(
+                    color: Colors.white.withValues(alpha: 0.86),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.location_off_outlined,
+                            size: 28, color: _blue),
+                        const SizedBox(height: 8),
+                        Text(
+                          _locationResult?.message ??
+                              'Lokasi GPS diperlukan untuk menampilkan posisi Anda saat ini.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: _ink,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.icon(
+                          onPressed: _handleGpsAction,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _blue,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
+                          ),
+                          icon: const Icon(Icons.my_location, size: 15),
+                          label: const Text(
+                            'Aktifkan / Izinkan GPS',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               // Tombol Kontrol Peta (Zoom & Recenter) di Kanan Atas
               Positioned(
                 top: 8,
@@ -1290,45 +1803,22 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                     const SizedBox(height: 6),
                     _mapButton(
                       icon: Icons.my_location,
-                      tooltip: 'Pusatkan ke lokasi',
+                      tooltip: isRemote
+                          ? 'Pusatkan ke posisi Anda'
+                          : 'Tampilkan seluruh rute',
                       onTap: _recenter,
                     ),
                   ],
                 ),
               ),
-              // Badge Jarak Kampus di Kiri Bawah
+              // Badge Jarak / Status GPS di Kiri Bawah
               Positioned(
                 left: 8,
                 bottom: 8,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.95),
-                    borderRadius: BorderRadius.circular(6),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.near_me, size: 11, color: _blue),
-                      const SizedBox(width: 4),
-                      Text(
-                        _distanceFromCampus,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: _ink,
-                        ),
-                      ),
-                    ],
-                  ),
+                right: 88,
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: _buildMapStatusBadge(),
                 ),
               ),
               // Tombol Buka Peta Penuh di Kanan Bawah
@@ -1367,13 +1857,15 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        _buildRouteInfoSummary(),
         const SizedBox(height: 12),
-        // Tombol Buka di Google Maps
+        // Tombol aksi peta di bawah
         SizedBox(
           width: double.infinity,
           height: 42,
           child: OutlinedButton.icon(
-            onPressed: _openGoogleMaps,
+            onPressed: isRemote ? _loadLocationAndRoute : _openGoogleMaps,
             style: OutlinedButton.styleFrom(
               foregroundColor: _blue,
               backgroundColor: _blue.withValues(alpha: 0.05),
@@ -1381,11 +1873,63 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
             ),
-            icon: const Icon(Icons.map_outlined, size: 16),
-            label: const Text(
-              'Buka di Google Maps',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            icon: Icon(
+              isRemote ? Icons.refresh : Icons.directions,
+              size: 16,
             ),
+            label: Text(
+              isRemote
+                  ? 'Perbarui Posisi Saat Ini'
+                  : 'Buka Rute di Google Maps',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RouteStatItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _RouteStatItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 15, color: _blue),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  color: _muted,
+                ),
+              ),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: _ink,
+                ),
+              ),
+            ],
           ),
         ),
       ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/user_session.dart';
 import '../routes/app_routes.dart';
+import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
@@ -29,6 +30,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscureConfirmPassword = true;
   bool _agreedToTerms = false;
   bool _submitted = false;
+  bool _isLoading = false;
 
   String? _nameError;
   String? _emailError;
@@ -58,12 +60,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return 'Email wajib diisi';
 
-    final gmailRegex = RegExp(
-      r'^[\w\.-]+@gmail\.com$',
+    final campusRegex = RegExp(
+      r'^[\w\.-]+@[\w\.-]+\.ac\.id$',
       caseSensitive: false,
     );
-    if (!gmailRegex.hasMatch(trimmed)) {
-      return 'Format email harus menggunakan @gmail.com';
+    if (!campusRegex.hasMatch(trimmed)) {
+      return 'Format email harus menggunakan domain kampus (.ac.id)';
     }
     return null;
   }
@@ -112,7 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
   }
 
-  void _onRegisterPressed() {
+  Future<void> _onRegisterPressed() async {
     setState(() {
       _submitted = true;
       _nameError = _checkName(_nameController.text);
@@ -129,23 +131,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _confirmPasswordError != null ||
         _termsError;
 
-    if (hasError) return;
+    if (hasError || _isLoading) return;
 
-    // Simpan informasi pendaftaran ke UserSession
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
-    UserSession().registerUser(name: name, email: email);
+    final password = _passwordController.text;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Pendaftaran berhasil! Silakan masuk ke akunmu.'),
-          backgroundColor: AppColors.primary,
-        ),
+    setState(() => _isLoading = true);
+    try {
+      await ApiService().register(
+        nama: name,
+        email: email,
+        password: password,
       );
+      if (!mounted) return;
 
-    Navigator.pushReplacementNamed(context, AppRoutes.login);
+      UserSession().registerUser(name: name, email: email);
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Pendaftaran berhasil! Silakan masuk ke akunmu.'),
+            backgroundColor: AppColors.primary,
+          ),
+        );
+
+      Navigator.pushReplacementNamed(context, AppRoutes.login);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: AppColors.error,
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -223,10 +250,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // 2. Email (@gmail.com)
+          // 2. Email (.ac.id)
           AppTextField(
-            label: 'Email',
-            hint: '@gmail.com',
+            label: 'Email Kampus (.ac.id)',
+            hint: 'contoh: nama@student.unand.ac.id',
             icon: Icons.mail_outline,
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
@@ -328,9 +355,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
           // 6. Tombol Daftar Akun
           PrimaryButton(
-            label: 'Daftar Akun',
-            trailingIcon: Icons.arrow_forward,
-            onPressed: _onRegisterPressed,
+            label: _isLoading ? 'Mendaftar...' : 'Daftar Akun',
+            trailingIcon: _isLoading ? null : Icons.arrow_forward,
+            onPressed: _isLoading ? null : _onRegisterPressed,
           ),
         ],
       ),

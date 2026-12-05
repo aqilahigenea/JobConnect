@@ -71,6 +71,141 @@ class Job {
   String get address => fullAddress ?? location;
   List<String> get tags => [type, location];
 
+  /// Menentukan apakah pekerjaan dilakukan secara remote/online.
+  bool get isRemote {
+    final loc = location.toLowerCase();
+    final addr = (fullAddress ?? '').toLowerCase();
+    final office = (officeName ?? '').toLowerCase();
+    final desc = description.toLowerCase();
+    return loc.contains('remote') ||
+        addr.contains('remote') ||
+        office.contains('remote') ||
+        desc.contains('kerja remote');
+  }
+
+  /// Factory untuk memetakan respons JSON dari JobConnect REST API.
+  factory Job.fromApiJson(Map<String, dynamic> json) {
+    final id = json['id']?.toString() ?? '';
+    final title = json['judul']?.toString() ?? '-';
+    final company = json['nama_pemberi_kerja']?.toString() ?? '-';
+    final salary = json['kompensasi']?.toString() ?? '-';
+    final rawType = json['job_type_nama']?.toString() ?? 'Magang';
+    final type = rawType.toLowerCase() == 'part-time' ? 'Paruh Waktu' : rawType;
+    final fieldName = json['field_nama']?.toString();
+    final alamat = json['alamat']?.toString().trim() ?? '';
+    final isRemoteAlamat = alamat.toLowerCase().contains('remote');
+
+    String shortLocation;
+    if (isRemoteAlamat) {
+      shortLocation = 'Remote';
+    } else if (alamat.toLowerCase().contains('padang')) {
+      shortLocation = 'Padang';
+    } else if (alamat.isNotEmpty) {
+      final parts = alamat.split(',');
+      shortLocation = parts.last.trim();
+    } else {
+      shortLocation = '-';
+    }
+
+    final rawDesc = json['deskripsi']?.toString().trim() ?? '';
+    final description = rawDesc.isNotEmpty
+        ? rawDesc
+        : '$title di $company${fieldName != null ? ' (Bidang $fieldName)' : ''}.';
+
+    final rawSyarat = json['syarat']?.toString().trim() ?? '';
+    final requirements = rawSyarat.isEmpty
+        ? const <String>[]
+        : rawSyarat
+            .split(RegExp(r'\n+|(?<=[.!?])\s+'))
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+
+    final rawKontak = json['kontak']?.toString().trim() ?? '';
+    var contactName = 'HRD $company';
+    var contactPhone = '-';
+    if (rawKontak.isNotEmpty) {
+      final parenMatch = RegExp(r'\(([^)]+)\)').firstMatch(rawKontak);
+      if (parenMatch != null) {
+        contactName = parenMatch.group(1)?.trim() ?? contactName;
+        contactPhone = rawKontak.replaceAll(parenMatch.group(0)!, '').trim();
+      } else {
+        contactPhone = rawKontak;
+      }
+    }
+
+    final lat =
+        double.tryParse(json['latitude']?.toString() ?? '') ?? -0.9471;
+    final lng =
+        double.tryParse(json['longitude']?.toString() ?? '') ?? 100.4172;
+
+    final publishedAt = DateTime.tryParse(
+      json['published_at']?.toString() ?? '',
+    )?.toLocal();
+    final deadlineDate = DateTime.tryParse(
+      json['deadline_at']?.toString() ?? '',
+    )?.toLocal();
+
+    final postedAgo = _formatPostedAgo(publishedAt);
+    final deadlineText = _formatIndonesianDate(deadlineDate);
+    final numericId = int.tryParse(id) ?? 0;
+
+    return Job(
+      id: id,
+      title: title,
+      company: company,
+      location: shortLocation,
+      type: type,
+      description: description,
+      salary: salary,
+      postedAgo: postedAgo,
+      match: 82 + (numericId * 3) % 16,
+      isVerified: true,
+      teamName: fieldName != null && fieldName.isNotEmpty
+          ? 'Bidang $fieldName'
+          : company,
+      duration: json['status']?.toString() == 'dibuka' ? 'Dibuka' : '-',
+      deadline: deadlineText,
+      requirements: requirements,
+      officeName: isRemoteAlamat ? '$company (Remote)' : company,
+      fullAddress: alamat.isNotEmpty ? alamat : shortLocation,
+      contactName: contactName,
+      contactEmail: '-',
+      contactPhone: contactPhone,
+      latitude: lat,
+      longitude: lng,
+      deadlineDate: deadlineDate,
+    );
+  }
+
+  static String _formatPostedAgo(DateTime? date) {
+    if (date == null) return 'Baru saja';
+    final diff = DateTime.now().difference(date);
+    if (diff.inDays <= 0) return 'Hari ini';
+    if (diff.inDays == 1) return '1 hari lalu';
+    if (diff.inDays < 30) return '${diff.inDays} hari lalu';
+    return _formatIndonesianDate(date);
+  }
+
+  static String _formatIndonesianDate(DateTime? date) {
+    if (date == null) return '-';
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
   // ---- FR-05 Helper Batas Akhir Lowongan ----
 
   /// Mengambil tanggal penutupan lowongan (dari deadlineDate atau parsing string deadline)
@@ -144,4 +279,4 @@ class Job {
       return null;
     }
   }
-}
+}

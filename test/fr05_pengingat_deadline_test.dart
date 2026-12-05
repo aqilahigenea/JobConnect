@@ -9,12 +9,18 @@ import 'package:job_connect/models/notifikasi.dart';
 import 'package:job_connect/routes/app_routes.dart';
 import 'package:job_connect/screens/detail_screen.dart';
 import 'package:job_connect/screens/home_screen.dart';
+import 'package:job_connect/services/local_notification_service.dart';
 
 void main() {
   setUp(() {
     LowonganDilihatRepository().reset();
     NotifikasiRepository().reset();
+    LocalNotificationService().setTestShowHandler(null);
     UserSession().login('2411521005');
+  });
+
+  tearDown(() {
+    LocalNotificationService().setTestShowHandler(null);
   });
 
   group('FR-05 Entity & Repository: Lowongan Dilihat', () {
@@ -154,6 +160,34 @@ void main() {
 
       expect(notifRepo.getUnreadCount(userId), 0);
       expect(notifRepo.getNotifikasi(userId).first.isRead, isTrue);
+    });
+
+    test('Memicu notifikasi sistem HP via LocalNotificationService saat < 24 jam',
+        () async {
+      Job? notifiedJob;
+      String? notifiedBody;
+      LocalNotificationService().setTestShowHandler((job, title, body) async {
+        notifiedJob = job;
+        notifiedBody = body;
+      });
+
+      final notifRepo = NotifikasiRepository();
+      const userId = '2411521005';
+      LowonganDilihatRepository()
+          .catatDilihat(userId: userId, jobId: jobClosingSoon.id);
+
+      notifRepo.periksaPengingatBatasAkhir(
+        userId: userId,
+        semuaLowongan: [jobClosingSoon],
+        waktuSekarang: now,
+      );
+
+      expect(notifiedJob?.id, jobClosingSoon.id);
+      expect(notifiedBody, contains(jobClosingSoon.title));
+      expect(
+        LocalNotificationService().getCachedJob(jobClosingSoon.id)?.id,
+        jobClosingSoon.id,
+      );
     });
   });
 

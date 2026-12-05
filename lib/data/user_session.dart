@@ -6,9 +6,36 @@ class UserSession {
 
   String? _currentUser;
   String? _fullName;
+  String? _token;
+  int? _apiUserId;
 
   /// ID unik pengguna aktif (default ke NIM mahasiswa jika belum login)
   String get currentUserId => _currentUser ?? '2411521005';
+
+  /// JWT token autentikasi API (null jika login lokal/offline)
+  String? get token => _token;
+
+  /// Apakah pengguna sedang terautentikasi ke JobConnect API
+  bool get isApiAuthenticated => _token != null && _token!.isNotEmpty;
+
+  int? get apiUserId => _apiUserId;
+
+  /// Simpan sesi hasil autentikasi dari JobConnect API
+  void setAuthSession({
+    required String token,
+    required String email,
+    String? name,
+    int? apiUserId,
+  }) {
+    _token = token;
+    _currentUser = email;
+    _apiUserId = apiUserId;
+    if (name != null && name.trim().isNotEmpty) {
+      _fullName = name.trim();
+    } else if (_fullName == null || _fullName!.isEmpty) {
+      _fullName = displayName;
+    }
+  }
 
   /// Dipanggil saat registrasi pengguna baru
   void registerUser({required String name, required String email}) {
@@ -30,6 +57,8 @@ class UserSession {
   void logout() {
     _currentUser = null;
     _fullName = null;
+    _token = null;
+    _apiUserId = null;
   }
 
   /// Getter untuk nama lengkap (memperbaiki error 'fullName')
