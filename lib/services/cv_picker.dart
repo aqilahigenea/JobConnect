@@ -3,7 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import '../models/cv_document.dart';
 
 /// Membuka file chooser bawaan perangkat (Android / Windows / browser)
-/// lalu mengubah berkas yang dipilih menjadi CvDocument.
+/// lalu mengubah berkas yang dipilih menjadi CvDocument beserta isinya.
 class CvPicker {
   CvPicker._();
 
@@ -14,7 +14,12 @@ class CvPicker {
     final file = await FilePicker.pickFile();
     if (file == null) return null; // user menutup chooser
 
-    final size = file.lengthSync() ?? await file.length() ?? 0;
-    return CvDocument(name: file.name, sizeInBytes: size);
+    // Isi berkas dibaca sekarang supaya bisa dikirim ke server (multipart).
+    final bytes = await file.readAsBytes();
+    return CvDocument(
+      name: file.name,
+      sizeInBytes: bytes.length,
+      bytes: bytes,
+    );
   }
 }

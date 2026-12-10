@@ -113,6 +113,9 @@ async function run() {
     const formValid = new FormData();
     formValid.append('job_id', String(targetJobId));
     formValid.append('catatan', 'Lamaran uji smoke test');
+    formValid.append('nama_pelamar', 'Peserta Smoke');
+    formValid.append('email_pelamar', 'smoke@student.unand.ac.id');
+    formValid.append('no_hp', '081234567890');
     formValid.append('cv', createPdfBlob(), 'cv_uji.pdf');
 
     const applyRes = await requestJson('/applications', {
@@ -126,6 +129,9 @@ async function run() {
     // 7. Tolak file non-PDF (bukan PDF asli)
     const formInvalid = new FormData();
     formInvalid.append('job_id', String(targetJobId));
+    formInvalid.append('nama_pelamar', 'Peserta Smoke');
+    formInvalid.append('email_pelamar', 'smoke@student.unand.ac.id');
+    formInvalid.append('no_hp', '081234567890');
     formInvalid.append('cv', new Blob(['bukan pdf'], { type: 'text/plain' }), 'catatan.txt');
 
     const nonPdfRes = await requestJson('/applications', {
@@ -138,6 +144,9 @@ async function run() {
     // 8. Tolak lamaran ganda ke lowongan yang sama
     const formDup = new FormData();
     formDup.append('job_id', String(targetJobId));
+    formDup.append('nama_pelamar', 'Peserta Smoke');
+    formDup.append('email_pelamar', 'smoke@student.unand.ac.id');
+    formDup.append('no_hp', '081234567890');
     formDup.append('cv', createPdfBlob(), 'cv_dup.pdf');
 
     const dupRes = await requestJson('/applications', {

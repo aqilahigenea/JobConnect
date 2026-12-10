@@ -144,10 +144,17 @@ CREATE TABLE IF NOT EXISTS applications (
   status            ENUM('dikirim','diproses','diterima','ditolak')
                       NOT NULL DEFAULT 'dikirim',
   catatan           TEXT         NULL     COMMENT 'Catatan opsional dari user saat melamar',
+  nama_pelamar      VARCHAR(150) NULL     COMMENT 'Nama pelamar saat melamar',
+  email_pelamar     VARCHAR(255) NULL     COMMENT 'Email pelamar saat melamar',
+  no_hp             VARCHAR(30)  NULL     COMMENT 'Nomor HP pelamar',
   -- Data CV disimpan langsung di database
   cv_filename       VARCHAR(255) NOT NULL COMMENT 'Nama file asli CV',
   cv_mime           VARCHAR(100) NOT NULL COMMENT 'MIME type, contoh: application/pdf',
   cv_size           INT          NOT NULL COMMENT 'Ukuran file CV dalam byte (maks 2 MB)',
+  dok_tambahan_filename VARCHAR(255) NULL,
+  dok_tambahan_mime     VARCHAR(100) NULL,
+  dok_tambahan_size     INT          NULL,
+  dok_tambahan_data     MEDIUMBLOB   NULL COMMENT 'Dokumen tambahan opsional (PDF, maks 2 MB)',
   cv_data           MEDIUMBLOB   NOT NULL COMMENT 'Isi binary file CV (maks ~16 MB, kita batasi 2 MB di server)',
   created_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP

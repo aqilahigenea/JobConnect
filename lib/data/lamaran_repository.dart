@@ -1,8 +1,10 @@
 import '../models/cv_document.dart';
 import '../models/job.dart';
 import '../models/lamaran.dart';
+import '../services/api_service.dart';
+import 'user_session.dart';
 
-/// Exception khusus untuk kegagalan mengirim lamaran
+/// Exception khusus untuk kegagalan mengelola lamaran
 /// (sama polanya dengan AuthException di modul).
 class LamaranException implements Exception {
   final String message;
@@ -12,21 +14,34 @@ class LamaranException implements Exception {
   String toString() => message;
 }
 
-/// Data layer lamaran. Belum memakai server: data disimpan di memori
-/// (hilang saat aplikasi ditutup) dan waktu tunggu server disimulasikan.
+/// Data layer lamaran (Modul 2). Sumber kebenaran adalah JobConnect API
+/// (tabel `applications` di TiDB). [_cache] hanya salinan hasil server agar
+/// layar bisa membaca data secara sinkron (findById / findByJobId).
 class LamaranRepository {
-  // static -> daftar yang sama dipakai semua instance selama aplikasi hidup
-  static final List<Lamaran> _tersimpan = [];
+  static final List<Lamaran> _cache = [];
+
+  final ApiService _api = ApiService();
+
+  /// Dipanggil saat logout agar data pengguna sebelumnya tidak terbawa.
+  static void clearCache() => _cache.clear();
 
   /// Cari lamaran yang sudah pernah dikirim untuk lowongan tertentu.
   Lamaran? findByJobId(String jobId) {
-    for (final l in _tersimpan) {
+    for (final l in _cache) {
       if (l.jobId == jobId) return l;
     }
     return null;
   }
 
-  /// FR-06 (Create): kirim lamaran baru.
+  /// Ambil 1 lamaran dari cache berdasarkan id (null jika tidak ada).
+  Lamaran? findById(String id) {
+    for (final l in _cache) {
+      if (l.id == id) return l;
+    }
+    return null;
+  }
+
+  /// FR-06 (Create): kirim lamaran baru beserta CV ke server.
   /// [simulateError] = true -> melempar exception untuk menguji error state.
   Future<Lamaran> submit({
     required Job job,
@@ -38,62 +53,57 @@ class LamaranRepository {
     CvDocument? dokumenTambahan,
     bool simulateError = false,
   }) async {
-    await Future.delayed(const Duration(seconds: 2)); // simulasi request
-
     if (simulateError) {
       throw Exception('Gagal terhubung ke server. Periksa koneksi internet.');
     }
-    // aturan bisnis: satu lowongan hanya boleh dilamar sekali
     if (findByJobId(job.id) != null) {
       throw const LamaranException('Kamu sudah melamar lowongan ini.');
     }
 
-    final now = DateTime.now();
-    final lamaran = Lamaran(
-      id: 'LMR-${now.millisecondsSinceEpoch}',
-      jobId: job.id,
-      jobTitle: job.title,
-      company: job.company,
-      jobType: job.type,
-      jobLocation: job.location,
-      namaPelamar: namaPelamar,
-      email: email,
-      noHp: noHp,
-      pesan: pesan,
-      cv: cv,
-      dokumenTambahan: dokumenTambahan,
-      status: LamaranStatus.diproses, // status awal selalu "diproses"
-      tanggalPengajuan: now,
-    );
-    _tersimpan.add(lamaran);
+    final cvBytes = cv.bytes;
+    if (cvBytes == null) {
+      throw const LamaranException('Berkas CV tidak terbaca. Pilih ulang berkas.');
+    }
+    final token = _requireToken();
+    final extraBytes = dokumenTambahan?.bytes;
+
+    final json = await _guard(() => _api.submitApplication(
+          token: token,
+          jobId: job.id,
+          namaPelamar: namaPelamar,
+          email: email,
+          noHp: noHp,
+          pesan: pesan,
+          cvBytes: cvBytes,
+          cvName: cv.name,
+          extraBytes: extraBytes,
+          extraName: extraBytes == null ? null : dokumenTambahan!.name,
+        ));
+
+    final lamaran = _parseOne(json);
+    _upsert(lamaran);
     return lamaran;
   }
 
-  /// FR-07 (Read): ambil SEMUA lamaran, yang terbaru di paling atas.
-  /// Future + delay = simulasi request ke server (supaya state loading
-  /// bisa terlihat di layar daftar).
+  /// FR-07 (Read): ambil SEMUA lamaran milik pengguna, yang terbaru di atas.
   Future<List<Lamaran>> fetchAll({bool simulateError = false}) async {
-    await Future.delayed(const Duration(seconds: 1));
-
     if (simulateError) {
       throw Exception('Gagal terhubung ke server. Periksa koneksi internet.');
     }
-    // .reversed = urutan dibalik (terbaru dulu); List.from = salinan baru,
-    // jadi layar tidak bisa mengubah isi daftar asli secara tidak sengaja.
-    return List<Lamaran>.from(_tersimpan.reversed);
-  }
+    final token = _requireToken();
+    final rows = await _guard(() => _api.getApplications(token));
 
-  /// FR-07 (Read): ambil 1 lamaran berdasarkan id (null jika tidak ada).
-  Lamaran? findById(String id) {
-    for (final l in _tersimpan) {
-      if (l.id == id) return l;
-    }
-    return null;
+    final daftar = rows.map(_fromApi).toList();
+    _cache
+      ..clear()
+      ..addAll(daftar);
+    return List<Lamaran>.from(daftar); // salinan: layar tidak mengubah cache
   }
 
   /// FR-08 (Update): ubah data lamaran yang masih "diproses".
-  /// Yang boleh berubah: data pelamar, pesan, CV, dokumen tambahan.
-  /// Yang TETAP: id, lowongan, status, tanggal pengajuan.
+  /// CV / dokumen tambahan hanya dikirim jika berkasnya baru (bytes != null).
+  /// Dokumen tambahan dihapus di server jika [dokumenTambahan] null
+  /// tetapi lamaran sebelumnya punya dokumen tambahan.
   Future<Lamaran> update({
     required String id,
     required String namaPelamar,
@@ -104,63 +114,152 @@ class LamaranRepository {
     CvDocument? dokumenTambahan,
     bool simulateError = false,
   }) async {
-    await Future.delayed(const Duration(seconds: 2)); // simulasi request
-
     if (simulateError) {
       throw Exception('Gagal terhubung ke server. Periksa koneksi internet.');
     }
-    final index = _tersimpan.indexWhere((l) => l.id == id);
-    if (index == -1) {
+    final lama = findById(id);
+    if (lama == null) {
       throw const LamaranException('Lamaran tidak ditemukan.');
     }
-    final lama = _tersimpan[index];
-    // aturan bisnis: hanya status "diproses" yang boleh diedit
+    // aturan bisnis PRD FR-08: hanya status "diproses" yang boleh diedit
     if (!lama.bisaDiubah) {
       throw LamaranException(
         'Lamaran berstatus ${lama.status.label} tidak dapat diedit.',
       );
     }
 
-    // Model Lamaran bersifat final (tidak bisa diubah), jadi kita buat
-    // objek BARU: data lama disalin, data hasil edit menggantikan yang lama.
-    final baru = Lamaran(
-      id: lama.id,
-      jobId: lama.jobId,
-      jobTitle: lama.jobTitle,
-      company: lama.company,
-      jobType: lama.jobType,
-      jobLocation: lama.jobLocation,
-      namaPelamar: namaPelamar,
-      email: email,
-      noHp: noHp,
-      pesan: pesan,
-      cv: cv,
-      dokumenTambahan: dokumenTambahan,
-      status: lama.status,
-      tanggalPengajuan: lama.tanggalPengajuan,
-    );
-    _tersimpan[index] = baru; // timpa data lama di posisi yang sama
+    final token = _requireToken();
+    final cvBytes = cv.bytes;
+    final extraBytes = dokumenTambahan?.bytes;
+
+    final json = await _guard(() => _api.updateApplication(
+          token: token,
+          id: id,
+          namaPelamar: namaPelamar,
+          email: email,
+          noHp: noHp,
+          pesan: pesan,
+          cvBytes: cvBytes,
+          cvName: cvBytes == null ? null : cv.name,
+          extraBytes: extraBytes,
+          extraName: extraBytes == null ? null : dokumenTambahan!.name,
+          hapusDokumenTambahan:
+              dokumenTambahan == null && lama.dokumenTambahan != null,
+        ));
+
+    final baru = _parseOne(json);
+    _upsert(baru);
     return baru;
   }
 
   /// FR-09 (Delete): batalkan (hapus) lamaran yang masih "diproses".
   Future<void> delete(String id, {bool simulateError = false}) async {
-    await Future.delayed(const Duration(seconds: 1)); // simulasi request
-
     if (simulateError) {
       throw Exception('Gagal terhubung ke server. Periksa koneksi internet.');
     }
-    final index = _tersimpan.indexWhere((l) => l.id == id);
-    if (index == -1) {
+    final lama = findById(id);
+    if (lama == null) {
       throw const LamaranException('Lamaran tidak ditemukan.');
     }
-    final lama = _tersimpan[index];
-    // aturan bisnis: hanya status "diproses" yang boleh dibatalkan
+    // aturan bisnis PRD FR-09: hanya status "diproses" yang boleh dibatalkan
     if (!lama.bisaDiubah) {
       throw LamaranException(
         'Lamaran berstatus ${lama.status.label} tidak dapat dibatalkan.',
       );
     }
-    _tersimpan.removeAt(index);
+
+    final token = _requireToken();
+    await _guard(() => _api.deleteApplication(token: token, id: id));
+    _cache.removeWhere((l) => l.id == id);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Helper internal
+  // ---------------------------------------------------------------------------
+
+  String _requireToken() {
+    final token = UserSession().token;
+    if (token == null || token.isEmpty) {
+      throw const LamaranException('Sesi login berakhir. Silakan login ulang.');
+    }
+    return token;
+  }
+
+  /// Ubah ApiException dari service menjadi LamaranException agar layar
+  /// bisa menampilkan pesan yang sama polanya.
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on ApiException catch (e) {
+      throw LamaranException(e.message);
+    }
+  }
+
+  Lamaran _parseOne(Map<String, dynamic> json) {
+    final raw = json['application'];
+    if (raw is! Map<String, dynamic>) {
+      throw const LamaranException('Respons server tidak valid.');
+    }
+    return _fromApi(raw);
+  }
+
+  void _upsert(Lamaran lamaran) {
+    _cache.removeWhere((l) => l.id == lamaran.id);
+    _cache.insert(0, lamaran); // terbaru di atas
+  }
+
+  /// Map baris `applications` dari API ke model Lamaran.
+  /// Server menyimpan 4 status ('dikirim','diproses','diterima','ditolak');
+  /// PRD hanya memakai 3, jadi 'dikirim' ditampilkan sebagai 'diproses'.
+  Lamaran _fromApi(Map<String, dynamic> m) {
+    final extraName = _str(m, 'dok_tambahan_filename');
+
+    return Lamaran(
+      id: _str(m, 'id'),
+      jobId: _str(m, 'job_id'),
+      jobTitle: _str(m, 'job_judul', fallback: '-'),
+      company: _str(m, 'nama_pemberi_kerja', fallback: '-'),
+      jobType: _str(m, 'job_type_nama', fallback: '-'),
+      jobLocation: _str(m, 'job_alamat', fallback: '-'),
+      namaPelamar: _str(m, 'nama_pelamar'),
+      email: _str(m, 'email_pelamar'),
+      noHp: _str(m, 'no_hp'),
+      pesan: _str(m, 'catatan'),
+      cv: CvDocument(
+        name: _str(m, 'cv_filename', fallback: 'cv.pdf'),
+        sizeInBytes: _int(m['cv_size']),
+      ),
+      dokumenTambahan: extraName.isEmpty
+          ? null
+          : CvDocument(
+              name: extraName,
+              sizeInBytes: _int(m['dok_tambahan_size']),
+            ),
+      status: _statusFromApi(_str(m, 'status')),
+      tanggalPengajuan: _date(m['created_at']),
+    );
+  }
+
+  LamaranStatus _statusFromApi(String raw) {
+    switch (raw) {
+      case 'diterima':
+        return LamaranStatus.diterima;
+      case 'ditolak':
+        return LamaranStatus.ditolak;
+      default: // 'dikirim' dan 'diproses'
+        return LamaranStatus.diproses;
+    }
+  }
+
+  String _str(Map<String, dynamic> m, String key, {String fallback = ''}) {
+    final v = m[key];
+    return v == null ? fallback : v.toString();
+  }
+
+  int _int(Object? v) => v is num ? v.toInt() : 0;
+
+  DateTime _date(Object? v) {
+    final parsed = DateTime.tryParse(v?.toString() ?? '');
+    return parsed?.toLocal() ?? DateTime.now();
   }
 }

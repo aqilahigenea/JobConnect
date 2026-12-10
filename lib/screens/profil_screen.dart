@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../data/lamaran_repository.dart';
+import '../data/lowongan_dilihat_repository.dart';
+import '../data/notifikasi_repository.dart';
 import '../data/preferensi_repository.dart';
 import '../data/user_session.dart';
 import '../models/preferensi.dart';
@@ -71,6 +74,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     if (yakin != true || !mounted) return;
 
+    // Bersihkan data pengguna sebelumnya sebelum sesi dihapus
+    LamaranRepository.clearCache();
+    LowonganDilihatRepository().reset();
+    NotifikasiRepository().reset();
+    PreferensiRepository().clearCache();
     UserSession().logout();
     // Kembali ke route login dan hapus riwayat navigasi sebelumnya.
     Navigator.of(context)

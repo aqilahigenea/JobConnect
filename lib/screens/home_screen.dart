@@ -104,10 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _startPeriodicDeadlineCheck() {
     _deadlineCheckTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (!mounted || _jobs.isEmpty) return;
-      NotifikasiRepository().periksaPengingatBatasAkhir(
-        userId: UserSession().currentUserId,
-        semuaLowongan: _jobs,
-      );
+      NotifikasiRepository().sinkronkan();
     });
   }
 
@@ -167,18 +164,30 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// FR-05: Mengetuk notifikasi membuka halaman detail lowongan tersebut.
-  void _openNotifikasiTarget(NotifikasiItem notif) {
+  Future<void> _openNotifikasiTarget(NotifikasiItem notif) async {
     NotifikasiRepository().tandaiDibaca(notif.id);
     if (_activeBannerNotif?.id == notif.id) {
       setState(() => _activeBannerNotif = null);
     }
 
-    if (notif.jenis == JenisNotifikasi.pengingatBatasAkhir) {
-      final job = _repository.findById(notif.idTujuan);
-      if (job != null) {
-        _openDetail(job);
+    // FR-10: notifikasi status lamaran membuka daftar lamaran
+    if (notif.jenis == JenisNotifikasi.statusLamaran) {
+      Navigator.pushNamed(context, AppRoutes.lamaranList);
+      return;
+    }
+
+    // FR-05 & FR-15: notifikasi lowongan membuka detail lowongan
+    final cached = _repository.findById(notif.idTujuan);
+    Job? job = cached;
+    if (job == null) {
+      try {
+        job = await JobRepository().fetchJobDetail(notif.idTujuan);
+      } catch (_) {
+        job = null;
       }
     }
+    if (!mounted || job == null) return;
+    _openDetail(job);
   }
 
   @override

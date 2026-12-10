@@ -59,10 +59,18 @@ class _LoginScreenState extends State<LoginScreen> {
     final identifier = _idController.text.trim();
     final password = _passwordController.text;
 
-    // Jika bukan email (misal NIM), gunakan sesi lokal offline
+    // Semua login lewat JobConnect API. Login dengan NIM (sesi lokal) dihapus.
     if (!identifier.contains('@')) {
-      UserSession().login(identifier);
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Masuk menggunakan email institusi, contoh: nama@student.unand.ac.id',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
       return;
     }
 

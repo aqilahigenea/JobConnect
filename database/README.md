@@ -223,3 +223,21 @@ Semua koordinat di `seed.sql` perlu diverifikasi di [OpenStreetMap](https://www.
 
 ### Skema sebagai acuan SQLite (cache offline Flutter)
 Tabel-tabel ini sengaja menggunakan tipe data sederhana (`VARCHAR`, `TEXT`, `BIGINT`, `DATETIME`, `DECIMAL`) yang mudah ditiru di SQLite lokal Flutter. Kolom `cv_data MEDIUMBLOB` **tidak perlu dicache** di SQLite — file CV hanya ada di server.
+
+
+---
+
+## 10. Migrasi Database
+
+### 002 – Modul 2 (Lamaran)
+File: `sql/migrations/002_modul2_lamaran.sql`
+
+Menambah kolom kontak pelamar (`nama_pelamar`, `email_pelamar`, `no_hp`) dan dokumen tambahan (`dok_tambahan_*`) pada tabel `applications`.
+
+- **Database baru:** tidak perlu, `schema.sql` sudah memuat kolom-kolom ini.
+- **Database yang sudah ada (TiDB Cloud / Laragon):** jalankan file migrasi **sekali** di editor SQL. Menjalankannya dua kali akan gagal karena kolom sudah ada.
+
+### 003 – Sinkron Bidang Minat (Modul 3)
+File: `sql/migrations/003_sinkron_bidang_ui.sql`
+
+Mengganti nama bidang di tabel `fields` agar sama dengan pilihan bidang minat di aplikasi, dan menambah 4 bidang yang belum ada. **Aman dijalankan ulang.** Setelah migrasi ini, `seed.sql` juga sudah memuat nama yang sama untuk instalasi baru.

@@ -25,13 +25,19 @@ INSERT IGNORE INTO job_types (id, nama) VALUES
 -- =============================================================
 -- fields: Bidang pekerjaan
 -- =============================================================
+-- Nama bidang HARUS sama persis dengan pilihan bidang minat di aplikasi Flutter
+-- (preferensi_form_screen.dart). Preferensi disimpan lewat nama ini.
 INSERT IGNORE INTO fields (id, nama) VALUES
-  (1, 'IT'),
-  (2, 'Desain'),
-  (3, 'F&B'),
-  (4, 'Administrasi'),
-  (5, 'Pendidikan'),
-  (6, 'Retail');
+  (1, 'IT & Software Development'),
+  (2, 'UI/UX & Desain Grafis'),
+  (3, 'F&B & Barista'),
+  (4, 'Administrasi & Data Entry'),
+  (5, 'Tutor & Pendidikan'),
+  (6, 'Retail'),
+  (7, 'Digital Marketing & Sosmed'),
+  (8, 'Content Creator & Video'),
+  (9, 'Keuangan & Akuntansi'),
+  (10, 'Operasional & Logistik');
 
 -- =============================================================
 -- jobs: 8 lowongan fiktif di sekitar Padang

@@ -1,9 +1,20 @@
+import 'dart:typed_data';
+
 /// Model dokumen CV yang dipilih pelamar (FR-06: upload CV/dokumen).
+///
+/// [bytes] berisi isi berkas saat baru dipilih dari perangkat (untuk diunggah).
+/// Berkas yang sudah tersimpan di server hanya membawa nama dan ukuran,
+/// sehingga [bytes] bernilai null.
 class CvDocument {
   final String name;
   final int sizeInBytes;
+  final Uint8List? bytes;
 
-  const CvDocument({required this.name, required this.sizeInBytes});
+  const CvDocument({
+    required this.name,
+    required this.sizeInBytes,
+    this.bytes,
+  });
 
   /// Ekstensi file dalam huruf kecil: "CV_Aqila.pdf" -> "pdf"
   String get extension {
