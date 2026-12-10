@@ -13,11 +13,9 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Service klien HTTP untuk JobConnect API (https://jobconnect-api-sigma.vercel.app/).
+/// Service klien HTTP untuk JobConnect API (https://jobconnect-api-omega.vercel.app/).
 class ApiService {
-  static const String baseUrl = 'https://jobconnect-api-sigma.vercel.app';
-  static const Duration _timeout = Duration(seconds: 15);
-
+  static const String baseUrl = 'https://jobconnect-api-omega.vercel.app';  static const Duration _timeout = Duration(seconds: 15);
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
   ApiService._internal();
