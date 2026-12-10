@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "936723936429",
+    "project_id": "jobconnect-b2313",
+    "storage_bucket": "jobconnect-b2313.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:936723936429:android:db61bb0ee269f4830e0224",
+        "android_client_info": {
+          "package_name": "com.example.job_connect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUxx9IuH8pMFVV0iIol7HuBfWmJ1DQDqE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

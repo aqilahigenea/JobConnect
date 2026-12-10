@@ -362,6 +362,20 @@ class ApiService {
     return const [];
   }
 
+  // ---------------------------------------------------------------------------
+  // Push notification (FCM) – token perangkat
+  // ---------------------------------------------------------------------------
+
+  /// POST /devices – daftarkan token FCM perangkat untuk pengguna yang login.
+  Future<Map<String, dynamic>> registerDevice(String token, String fcmToken) {
+    return _request('POST', '/devices', token: token, jsonBody: {'token': fcmToken});
+  }
+
+  /// DELETE /devices – lepas token FCM perangkat saat logout.
+  Future<Map<String, dynamic>> unregisterDevice(String token, String fcmToken) {
+    return _request('DELETE', '/devices', token: token, jsonBody: {'token': fcmToken});
+  }
+
   Map<String, dynamic> _decodeObject(http.Response response) {
     Map<String, dynamic> body = {};
     if (response.body.isNotEmpty) {

@@ -2,13 +2,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/job_repository.dart';
+import '../data/lowongan_dilihat_repository.dart';
 import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 import '../models/job.dart';
+import '../main.dart';
 import '../models/notifikasi.dart';
 import '../routes/app_routes.dart';
 import '../services/local_notification_service.dart';
 import '../widgets/state_views.dart';
+import '../widgets/registration_card.dart';
 
 // (1) Status tampilan
 enum ViewStatus { loading, success, error }
@@ -86,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadJobs();
     _listenToNotifications();
     _startPeriodicDeadlineCheck();
+    pushNotificationService.registerDevice();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       LocalNotificationService().requestPermissionIfNeeded();
     });
@@ -197,6 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           children: [
             _buildTopBar(),
+            const RegistrationCard(),
             if (_activeBannerNotif != null) _buildInAppNotificationBanner(),
             _buildSearch(),
             _buildChips(),
