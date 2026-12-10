@@ -100,10 +100,10 @@ class PushNotificationService {
     // Aplikasi sedang terbuka: sistem tidak menampilkan notifikasi,
     // jadi tampilkan SnackBar dan segarkan daftar notifikasi di layar.
     _messageSub = FirebaseMessaging.onMessage.listen((message) {
+      debugPrint('Data pesan: ${message.data}');
       _showInAppBanner(message);
       NotifikasiRepository().sinkronkan(force: true);
     });
-
     // Notifikasi ditekan saat aplikasi di background.
     _openedSub = FirebaseMessaging.onMessageOpenedApp.listen(_handleTap);
   }

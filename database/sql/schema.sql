@@ -260,3 +260,11 @@ CREATE TABLE IF NOT EXISTS notifications (
     REFERENCES users (id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Notifikasi untuk user (deadline, status lamaran, lowongan baru)';
+
+-- Perangkat penerima push notification (Firebase Installation ID)
+CREATE TABLE IF NOT EXISTS user_devices (
+  fid        VARCHAR(255) NOT NULL PRIMARY KEY,
+  user_id    BIGINT NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_user_devices_user (user_id)
+);
