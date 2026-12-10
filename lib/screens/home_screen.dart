@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/job_repository.dart';
-import '../data/lowongan_dilihat_repository.dart';
 import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 import '../models/job.dart';
