@@ -7,8 +7,7 @@ plugins {
 
 android {
     namespace = "com.example.job_connect"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    compileSdk = 37   // sebelumnya: flutter.compileSdkVersion    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
