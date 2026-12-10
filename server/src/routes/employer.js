@@ -4,6 +4,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireEmployerKey } = require('../middleware/auth');
 const { AppError, asyncHandler, parsePositiveInt } = require('../utils/helpers');
+const { notifyUser } = require('../utils/notify');
 
 const router = express.Router();
 
@@ -109,6 +110,23 @@ router.post('/jobs', asyncHandler(async (req, res) => {
   );
 
   const [rows] = await pool.query('SELECT * FROM jobs WHERE id = ?', [result.insertId]);
+
+  // FR-15: beri tahu pengguna yang preferensi jenis DAN bidangnya cocok
+  const [targets] = await pool.query(
+    `SELECT DISTINCT p.user_id
+     FROM preferences p
+     JOIN preference_types  pt ON pt.preference_id = p.id AND pt.job_type_id = ?
+     JOIN preference_fields pf ON pf.preference_id = p.id AND pf.field_id = ?`,
+    [jobTypeId, fieldId]
+  );
+  for (const t of targets) {
+    await notifyUser(
+      t.user_id, 'lowongan_baru', result.insertId, 'baru',
+      `Lowongan Baru: ${judul}`,
+      `Lowongan baru "${judul}" dari ${namaPemberiKerja} cocok dengan preferensi Anda.`
+    );
+  }
+
   res.status(201).json({ job: rows[0] });
 }));
 
@@ -160,6 +178,22 @@ router.patch('/applications/:id/status', asyncHandler(async (req, res) => {
      FROM applications WHERE id = ?`,
     [applicationId]
   );
+
+  // FR-10: beri tahu pelamar bahwa status lamarannya berubah
+  const [info] = await pool.query(
+    `SELECT j.judul, j.nama_pemberi_kerja
+     FROM applications a JOIN jobs j ON a.job_id = j.id
+     WHERE a.id = ?`,
+    [applicationId]
+  );
+  if (info.length > 0) {
+    await notifyUser(
+      rows[0].user_id, 'status_lamaran', applicationId, status,
+      `Status Lamaran: ${info[0].judul}`,
+      `Lamaran Anda untuk "${info[0].judul}" di ${info[0].nama_pemberi_kerja} kini berstatus "${status}".`
+    );
+  }
+
   res.json({ application: rows[0] });
 }));
 
