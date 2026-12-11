@@ -6,6 +6,7 @@ const config = require('../config');
 const { requireAuth } = require('../middleware/auth');
 const advanceStatuses = require('../utils/advanceStatuses');
 const { AppError, asyncHandler, parsePositiveInt } = require('../utils/helpers');
+const { sendToUser } = require('../utils/push');
 
 const router = express.Router();
 
@@ -19,7 +20,9 @@ async function insertNotificationIfNew(userId, kind, targetId, dedupeKey, judul,
      VALUES (?, ?, ?, ?, ?, ?)`,
     [userId, kind, targetId, dedupeKey, judul, pesan]
   );
-  return result.affectedRows > 0 ? result.insertId : null;
+  if (result.affectedRows === 0) return null;
+  await sendToUser(userId, { title: judul, body: pesan, type: kind, targetId });
+  return result.insertId;
 }
 
 // POST /notifications/sync?since=<ISO datetime>

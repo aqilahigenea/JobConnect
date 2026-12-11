@@ -33,6 +33,7 @@ class Job {
   final double latitude;
   final double longitude;
   final DateTime? deadlineDate; // Tanggal batas akhir untuk evaluasi FR-05
+  final String? field; // Bidang pekerjaan (IT, Desain, F&B, ...) untuk filter FR-02
 
   const Job({
     required this.id,
@@ -59,6 +60,7 @@ class Job {
     this.latitude = -0.9471,
     this.longitude = 100.4172,
     this.deadlineDate,
+    this.field,
   });
 
   String get subtitle => '$company • $location';
@@ -175,6 +177,7 @@ class Job {
       latitude: lat,
       longitude: lng,
       deadlineDate: deadlineDate,
+      field: (fieldName != null && fieldName.isNotEmpty) ? fieldName : null,
     );
   }
 

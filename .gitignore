@@ -46,3 +46,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Rahasia & file sementara (JANGAN di-commit)
+.env
+*.env
+**/.env
+*firebase-adminsdk*.json
+*service-account*.json
+server/tes.http
+server/body.json
+server/job.json

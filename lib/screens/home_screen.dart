@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/job_repository.dart';
-import '../data/lowongan_dilihat_repository.dart';
 import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 import '../models/job.dart';
@@ -77,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Job> _jobs = [];
   String _errorMessage = '';
   String _selectedFilter = 'Semua';
+  String _selectedField = 'Semua'; // FR-02: filter bidang
   String _searchQuery = '';
   final bool _simulateError = false;
   StreamSubscription<NotifikasiItem>? _notifSub;
@@ -151,7 +151,18 @@ class _HomeScreenState extends State<HomeScreen> {
       source: _jobs,
       query: _searchQuery,
       typeFilter: _selectedFilter,
+      fieldFilter: _selectedField,
     );
+  }
+
+  /// Daftar bidang yang tersedia, diambil dari data lowongan yang dimuat.
+  List<String> get _fieldOptions {
+    final names = <String>{};
+    for (final j in _jobs) {
+      final f = j.field;
+      if (f != null && f.isNotEmpty) names.add(f);
+    }
+    return ['Semua', ...(names.toList()..sort())];
   }
 
   void _openDetail(Job job) {
@@ -205,6 +216,8 @@ class _HomeScreenState extends State<HomeScreen> {
             if (_activeBannerNotif != null) _buildInAppNotificationBanner(),
             _buildSearch(),
             _buildChips(),
+            _buildFieldChips(),
+            if (JobRepository.lastLoadFromCache) _buildOfflineBanner(),
             Expanded(child: _buildContent()),
           ],
         ),
@@ -269,6 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         setState(() {
                           _searchQuery = '';
                           _selectedFilter = 'Semua';
+                          _selectedField = 'Semua';
                         });
                       },
                       icon: const Icon(Icons.refresh, size: 16, color: _C.primary),
@@ -292,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icons.work_off_outlined,
                 message: _jobs.isEmpty
                     ? 'Belum ada lowongan.'
-                    : 'Belum ada lowongan untuk kategori "$_selectedFilter".',
+                    : 'Belum ada lowongan untuk filter yang dipilih.',
               ),
             ),
           ],
@@ -396,7 +410,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => setState(() => _selectedFilter = 'Semua'),
+                  onPressed: () => setState(() {
+                    _selectedFilter = 'Semua';
+                    _selectedField = 'Semua';
+                  }),
                   child: Row(
                     children: [
                       Text('Lihat Semua',
@@ -526,7 +543,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           ValueListenableBuilder<List<NotifikasiItem>>(
             valueListenable: NotifikasiRepository().notifikasiNotifier,
-            builder: (context, _, __) {
+            builder: (context, _, _) {
               final unreadCount = NotifikasiRepository()
                   .getUnreadCount(UserSession().currentUserId);
               return InkWell(
@@ -825,7 +842,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 12),
                             itemCount: notifs.length,
-                            separatorBuilder: (_, __) =>
+                            separatorBuilder: (_, _) =>
                                 const SizedBox(height: 10),
                             itemBuilder: (ctx, i) {
                               final item = notifs[i];
@@ -1016,6 +1033,72 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// FR-02: baris chip filter bidang (IT, Desain, F&B, ...).
+  Widget _buildFieldChips() {
+    final options = _fieldOptions;
+    if (options.length <= 1) return const SizedBox.shrink();
+    return Container(
+      color: _C.surface,
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
+      child: SizedBox(
+        height: 32,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: options.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 4),
+          itemBuilder: (context, i) {
+            final label = i == 0 ? 'Semua bidang' : options[i];
+            final selected = options[i] == _selectedField;
+            return GestureDetector(
+              onTap: () => setState(() => _selectedField = options[i]),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? _C.primary : _C.chip,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Text(
+                  label,
+                  style: _inter(12, FontWeight.w500,
+                      selected ? Colors.white : _C.textSec, spacing: 0.12),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// NFR-06: pemberitahuan saat data berasal dari cache (offline).
+  Widget _buildOfflineBanner() {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFFFF4D6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off_outlined, size: 16, color: _C.textSec),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Mode offline: menampilkan data tersimpan.',
+              style: _inter(12, FontWeight.w500, _C.textSec),
+            ),
+          ),
+          TextButton(
+            onPressed: _loadJobs,
+            child: Text('Coba lagi',
+                style: _inter(12, FontWeight.w600, _C.primary)),
+          ),
+        ],
       ),
     );
   }

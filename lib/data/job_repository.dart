@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/job.dart';
 import '../services/api_service.dart';
 import 'user_session.dart';
@@ -268,16 +272,62 @@ class JobRepository {
 
     final token = UserSession().token;
     if (token != null && token.isNotEmpty) {
-      final rawList = await ApiService().getJobs(token);
-      final jobs = rawList.map(Job.fromApiJson).toList();
-      _cachedApiJobs
-        ..clear()
-        ..addAll(jobs);
-      return jobs;
+      try {
+        final rawList = await ApiService().getJobs(token);
+        final jobs = rawList.map(Job.fromApiJson).toList();
+        _cachedApiJobs
+          ..clear()
+          ..addAll(jobs);
+        lastLoadFromCache = false;
+        await _simpanCache(rawList); // NFR-06: simpan untuk mode offline
+        return jobs;
+      } on ApiException catch (e) {
+        // Server menolak (mis. 401): jangan tampilkan cache, teruskan error.
+        if (e.statusCode != null) rethrow;
+        final cached = await _bacaCache();
+        if (cached == null) rethrow;
+        _cachedApiJobs
+          ..clear()
+          ..addAll(cached);
+        lastLoadFromCache = true;
+        return cached;
+      }
     }
 
     await Future.delayed(const Duration(seconds: 2));
     return _jobs;
+  }
+
+  // ---- NFR-06: cache offline daftar lowongan ----
+
+  /// true jika daftar lowongan terakhir berasal dari cache (perangkat offline).
+  static bool lastLoadFromCache = false;
+
+  static const String _cacheKey = 'jobs_cache_v1';
+
+  Future<void> _simpanCache(List<Map<String, dynamic>> rawList) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cacheKey, jsonEncode(rawList));
+    } catch (_) {
+      // Gagal menyimpan cache tidak boleh menggagalkan pemuatan data.
+    }
+  }
+
+  Future<List<Job>?> _bacaCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_cacheKey);
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return null;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(Job.fromApiJson)
+          .toList();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Ambil detail lowongan lengkap dari API (deskripsi, syarat, kontak, koordinat).
@@ -313,6 +363,7 @@ class JobRepository {
     required List<Job> source,
     String query = '',
     String typeFilter = 'Semua',
+    String fieldFilter = 'Semua', // FR-02: filter bidang
   }) {
     final q = query.trim().toLowerCase();
     final filterLower = typeFilter.toLowerCase();
@@ -322,6 +373,9 @@ class JobRepository {
           jobTypeLower == filterLower ||
           (filterLower == 'paruh waktu' && jobTypeLower == 'part-time');
       if (!matchesType) return false;
+      final matchesField = fieldFilter == 'Semua' ||
+          (job.field ?? '').toLowerCase() == fieldFilter.toLowerCase();
+      if (!matchesField) return false;
       if (q.isEmpty) return true;
 
       final inTitle = job.title.toLowerCase().contains(q);

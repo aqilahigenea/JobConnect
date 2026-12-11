@@ -8,7 +8,6 @@ import 'package:job_connect/models/job.dart';
 import 'package:job_connect/models/notifikasi.dart';
 import 'package:job_connect/routes/app_routes.dart';
 import 'package:job_connect/screens/detail_screen.dart';
-import 'package:job_connect/screens/home_screen.dart';
 import 'package:job_connect/services/local_notification_service.dart';
 
 void main() {

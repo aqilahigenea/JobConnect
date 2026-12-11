@@ -153,5 +153,28 @@ class LocalNotificationService {
     } catch (_) {
       // Tetap aman jika dijalankan di widget test tanpa channel native
     }
+
   }
+      Future<void> showPush({
+  required int id,
+  required String title,
+  required String body,
+  String? jobId,
+}) async {
+  await _plugin.show(
+    id: id,
+    title: title,
+    body: body,
+    notificationDetails: const NotificationDetails(
+      android: AndroidNotificationDetails(
+        _channelId,
+        _channelName,
+        importance: Importance.max,
+        priority: Priority.high,
+      ),
+    ),
+    payload: jobId,
+  );
+}
+
 }

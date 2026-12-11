@@ -31,7 +31,7 @@ async function sendToUser(userId, { title, body, type, targetId }) {
       fid: r.fid,
       notification: { title, body },
       data: { type, targetId: String(targetId) }, // nilai data FCM harus string
-      android: { priority: 'high' },
+      android: { priority: 'high', notification: { channelId: 'jobconnect_deadline_channel' } },
     })));
 
     result.responses.forEach((res) => {

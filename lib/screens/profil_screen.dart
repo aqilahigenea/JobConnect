@@ -77,6 +77,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     // Lepas perangkat dari akun ini sebelum sesi dihapus
     await pushNotificationService.unregisterDevice();
+    if (!mounted) return;
     // Bersihkan data pengguna sebelumnya sebelum sesi dihapus
     LamaranRepository.clearCache();
     LowonganDilihatRepository().reset();
