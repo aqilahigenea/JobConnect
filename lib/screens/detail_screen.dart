@@ -1164,16 +1164,16 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
             Marker(
               point: userPos,
               width: 110,
-              height: 62,
+              height: 80,
               alignment: Alignment.center,
               child: _buildUserGpsMarker(),
             ),
           if (!isRemote)
             Marker(
               point: _workplaceCoords,
-              width: 150,
-              height: 90,
-              alignment: Alignment.topCenter,
+              width: 160,
+              height: 120,
+              alignment: Alignment.center,
               child: _buildWorkplacePinWidget(),
             ),
         ],
@@ -1349,32 +1349,10 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
   }
 
   Widget _buildUserGpsMarker() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    return Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: _blue,
-            borderRadius: BorderRadius.circular(6),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 4,
-                offset: Offset(0, 1),
-              ),
-            ],
-          ),
-          child: const Text(
-            'Posisi Anda',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(height: 3),
         Stack(
           alignment: Alignment.center,
           children: [
@@ -1404,6 +1382,31 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
             ),
           ],
         ),
+        Positioned(
+          bottom: 56,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: _blue,
+              borderRadius: BorderRadius.circular(6),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+              ],
+            ),
+            child: const Text(
+              'Posisi Anda',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -1411,49 +1414,10 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
   Widget _buildWorkplacePinWidget() {
     return GestureDetector(
       onTap: () => setState(() => _showTooltip = !_showTooltip),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          if (_showTooltip)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: _ink,
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.item.company,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    widget.item.locationName,
-                    style: const TextStyle(
-                      color: Color(0xFF89F5E7),
-                      fontSize: 9,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 2),
           Stack(
             alignment: Alignment.center,
             children: [
@@ -1488,6 +1452,52 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
               ),
             ],
           ),
+          if (_showTooltip)
+            Positioned(
+              bottom: 78,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 156),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _ink,
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black26,
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.item.company,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        widget.item.locationName,
+                        style: const TextStyle(
+                          color: Color(0xFF89F5E7),
+                          fontSize: 9,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
