@@ -101,6 +101,13 @@ class RouteService {
                 .toList();
 
             if (points.length >= 2) {
+              // Pastikan garis rute berawal tepat di posisi pengguna dan berakhir tepat di koordinat tempat kerja
+              if (calculateStraightLineMeters(origin, points.first) > 1.0) {
+                points.insert(0, origin);
+              }
+              if (calculateStraightLineMeters(points.last, destination) > 1.0) {
+                points.add(destination);
+              }
               final routeDist =
                   (firstRoute['distance'] as num?)?.toDouble();
               final routeDur =

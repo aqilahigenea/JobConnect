@@ -150,6 +150,45 @@ void main() {
       expect(result.durationSeconds, closeTo(955.3, 0.1));
     });
 
+    test('RouteService menyambungkan ujung garis tepat ke origin dan destination',
+        () async {
+      const origin = LatLng(-0.9146, 100.4586);
+      const destination = LatLng(-0.9270, 100.3690);
+
+      RouteService().setClient(
+        MockClient((_) async {
+          return http.Response(
+            jsonEncode({
+              'code': 'Ok',
+              'routes': [
+                {
+                  'distance': 12773.9,
+                  'duration': 955.3,
+                  'geometry': {
+                    'type': 'LineString',
+                    'coordinates': [
+                      [100.4580, -0.9140], // agak bergeser dari origin
+                      [100.4100, -0.9200],
+                      [100.3685, -0.9265], // agak bergeser dari destination
+                    ],
+                  },
+                }
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final result = await RouteService().fetchRoute(
+        origin: origin,
+        destination: destination,
+      );
+
+      expect(result.points.first, origin);
+      expect(result.points.last, destination);
+    });
+
     test('RouteService fallback ke garis lurus jika OSRM gagal', () async {
       RouteService().setClient(
         MockClient((_) async => http.Response('error', 500)),
