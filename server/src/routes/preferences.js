@@ -4,6 +4,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { AppError, asyncHandler, parsePositiveInt } = require('../utils/helpers');
+const { notifyMatchingJobs } = require('../utils/notifyMatchingJobs');
 
 const router = express.Router();
 
@@ -130,6 +131,10 @@ router.post('/', asyncHandler(async (req, res) => {
     conn.release();
   }
 
+  await notifyMatchingJobs(req.user.id, uniqueTypes, uniqueFields).catch((err) =>
+    console.error('Gagal membuat notifikasi lowongan cocok:', err.message)
+  );
+
   const preferences = await fetchUserPreferences(req.user.id);
   res.status(201).json({ preferences });
 }));
@@ -184,6 +189,10 @@ router.put('/', asyncHandler(async (req, res) => {
   } finally {
     conn.release();
   }
+
+  await notifyMatchingJobs(req.user.id, uniqueTypes, uniqueFields).catch((err) =>
+    console.error('Gagal membuat notifikasi lowongan cocok:', err.message)
+  );
 
   const preferences = await fetchUserPreferences(req.user.id);
   res.json({ preferences });

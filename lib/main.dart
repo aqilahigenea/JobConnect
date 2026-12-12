@@ -53,6 +53,12 @@ class _JobConnectAppState extends State<JobConnectApp> {
   }
 
   Future<void> _handleSystemNotificationTap(String jobId) async {
+    // FR-10: notifikasi status lamaran -> buka daftar lamaran
+    if (jobId == 'lamaran') {
+      appNavigatorKey.currentState?.pushNamed(AppRoutes.lamaranList);
+      return;
+    }
+
     Job? job = LocalNotificationService().getCachedJob(jobId) ??
         JobRepository().findById(jobId);
 

@@ -12,8 +12,8 @@ module.exports = {
   MAX_CV_SIZE_BYTES: 2 * 1024 * 1024,
 
   // Ambang waktu simulasi perubahan status lamaran otomatis (dalam menit)
-  STATUS_DIPROSES_DELAY_MINUTES: 1,
-  STATUS_FINAL_DELAY_MINUTES: 2,
+  STATUS_DIPROSES_DELAY_MINUTES: 0,
+  STATUS_FINAL_DELAY_MINUTES: 1,
 
   // Jendela waktu pengingat deadline (dalam jam)
   DEADLINE_REMINDER_HOURS: 24,
