@@ -8,12 +8,10 @@ import '../models/job.dart';
 import '../main.dart';
 import '../models/notifikasi.dart';
 import '../routes/app_routes.dart';
+import '../viewmodels/home_view_model.dart';
 import '../services/local_notification_service.dart';
 import '../widgets/state_views.dart';
 import '../widgets/registration_card.dart';
-
-// (1) Status tampilan
-enum ViewStatus { loading, success, error }
 
 /// Warna & gaya teks dari Figma (khusus halaman Home).
 class _C {
@@ -69,16 +67,21 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const _filters = ['Semua', 'Magang', 'Paruh Waktu', 'Freelance'];
 
-  // Variabel state
+  // ViewModel memegang state data (daftar, status, pencarian, filter)
   final _repository = JobRepository();
   final _searchController = TextEditingController();
-  ViewStatus _status = ViewStatus.loading;
-  List<Job> _jobs = [];
-  String _errorMessage = '';
-  String _selectedFilter = 'Semua';
-  String _selectedField = 'Semua'; // FR-02: filter bidang
-  String _searchQuery = '';
-  final bool _simulateError = false;
+  late final HomeViewModel _vm;
+
+  // Pintasan baca-saja ke state di ViewModel
+  ViewStatus get _status => _vm.status;
+  List<Job> get _jobs => _vm.jobs;
+  String get _errorMessage => _vm.errorMessage;
+  String get _selectedFilter => _vm.selectedFilter;
+  String get _selectedField => _vm.selectedField; // FR-02: filter bidang
+  String get _searchQuery => _vm.searchQuery;
+  List<Job> get _filteredJobs => _vm.filteredJobs;
+  List<String> get _fieldOptions => _vm.fieldOptions;
+
   StreamSubscription<NotifikasiItem>? _notifSub;
   Timer? _deadlineCheckTimer;
   NotifikasiItem? _activeBannerNotif;
@@ -86,6 +89,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _vm = HomeViewModel(
+      repository: _repository,
+      // FR-05: Evaluasi pengingat batas akhir untuk lowongan yang pernah dilihat pengguna
+      onJobsLoaded: (jobs) => NotifikasiRepository().periksaPengingatBatasAkhir(
+        userId: UserSession().currentUserId,
+        semuaLowongan: jobs,
+      ),
+    );
     _loadJobs();
     _listenToNotifications();
     _startPeriodicDeadlineCheck();
@@ -116,54 +127,11 @@ class _HomeScreenState extends State<HomeScreen> {
     _deadlineCheckTimer?.cancel();
     _notifSub?.cancel();
     _searchController.dispose();
+    _vm.dispose();
     super.dispose();
   }
 
-  // Mengambil data + menangani error
-  Future<void> _loadJobs() async {
-    if (_status != ViewStatus.loading) {
-      setState(() => _status = ViewStatus.loading);
-    }
-    try {
-      final jobs = await _repository.fetchJobs(simulateError: _simulateError);
-      if (!mounted) return;
-      setState(() {
-        _jobs = jobs;
-        _status = ViewStatus.success;
-      });
-
-      // FR-05: Evaluasi pengingat batas akhir untuk lowongan yang pernah dilihat pengguna
-      NotifikasiRepository().periksaPengingatBatasAkhir(
-        userId: UserSession().currentUserId,
-        semuaLowongan: jobs,
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-        _status = ViewStatus.error;
-      });
-    }
-  }
-
-  List<Job> get _filteredJobs {
-    return _repository.filterJobs(
-      source: _jobs,
-      query: _searchQuery,
-      typeFilter: _selectedFilter,
-      fieldFilter: _selectedField,
-    );
-  }
-
-  /// Daftar bidang yang tersedia, diambil dari data lowongan yang dimuat.
-  List<String> get _fieldOptions {
-    final names = <String>{};
-    for (final j in _jobs) {
-      final f = j.field;
-      if (f != null && f.isNotEmpty) names.add(f);
-    }
-    return ['Semua', ...(names.toList()..sort())];
-  }
+  Future<void> _loadJobs() => _vm.loadJobs();
 
   void _openDetail(Job job) {
     Navigator.pushNamed(
@@ -206,6 +174,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Bangun ulang tampilan setiap kali state di ViewModel berubah
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _buildScaffold(),
+    );
+  }
+
+  Widget _buildScaffold() {
     return Scaffold(
       backgroundColor: _C.bg,
       body: SafeArea(
@@ -279,11 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     TextButton.icon(
                       onPressed: () {
                         _searchController.clear();
-                        setState(() {
-                          _searchQuery = '';
-                          _selectedFilter = 'Semua';
-                          _selectedField = 'Semua';
-                        });
+                        _vm.resetAll();
                       },
                       icon: const Icon(Icons.refresh, size: 16, color: _C.primary),
                       label: Text('Reset Pencarian',
@@ -410,10 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => setState(() {
-                    _selectedFilter = 'Semua';
-                    _selectedField = 'Semua';
-                  }),
+                  onPressed: _vm.clearCategoryFilters,
                   child: Row(
                     children: [
                       Text('Lihat Semua',
@@ -992,11 +961,7 @@ class _HomeScreenState extends State<HomeScreen> {
         height: 48,
         child: TextField(
           controller: _searchController,
-          onChanged: (val) {
-            setState(() {
-              _searchQuery = val;
-            });
-          },
+          onChanged: _vm.setSearchQuery,
           textInputAction: TextInputAction.search,
           style: _inter(14, FontWeight.w400, _C.text),
           decoration: InputDecoration(
@@ -1010,9 +975,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     tooltip: 'Hapus pencarian',
                     onPressed: () {
                       _searchController.clear();
-                      setState(() {
-                        _searchQuery = '';
-                      });
+                      _vm.setSearchQuery('');
                     },
                   )
                 : null,
@@ -1055,7 +1018,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final label = i == 0 ? 'Semua bidang' : options[i];
             final selected = options[i] == _selectedField;
             return GestureDetector(
-              onTap: () => setState(() => _selectedField = options[i]),
+              onTap: () => _vm.setFieldFilter(options[i]),
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1118,7 +1081,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final label = _filters[i];
             final selected = label == _selectedFilter;
             return GestureDetector(
-              onTap: () => setState(() => _selectedFilter = label),
+              onTap: () => _vm.setTypeFilter(label),
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class Benefit {
   final String title;
   final String description;
@@ -62,6 +64,94 @@ class Job {
     this.deadlineDate,
     this.field,
   });
+
+  // ---- Serialisasi SQLite (Dart object <-> Map) ----
+
+  /// Object -> Map untuk disimpan ke SQLite. List dikodekan sebagai JSON text.
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'title': title,
+        'company': company,
+        'location': location,
+        'type': type,
+        'description': description,
+        'salary': salary,
+        'posted_ago': postedAgo,
+        'match_percent': match,
+        'is_verified': isVerified ? 1 : 0,
+        'team_name': teamName,
+        'duration': duration,
+        'deadline': deadline,
+        'benefits': jsonEncode([
+          for (final b in benefits)
+            {'title': b.title, 'description': b.description},
+        ]),
+        'responsibilities': jsonEncode(responsibilities),
+        'requirements': jsonEncode(requirements),
+        'office_name': officeName,
+        'full_address': fullAddress,
+        'contact_name': contactName,
+        'contact_email': contactEmail,
+        'contact_phone': contactPhone,
+        'latitude': latitude,
+        'longitude': longitude,
+        'deadline_date': deadlineDate?.millisecondsSinceEpoch,
+        'field': field,
+      };
+
+  /// Map (baris SQLite) -> Object.
+  factory Job.fromMap(Map<String, dynamic> m) {
+    final deadlineMs = m['deadline_date'];
+    return Job(
+      id: m['id'] as String,
+      title: m['title'] as String,
+      company: m['company'] as String,
+      location: m['location'] as String,
+      type: m['type'] as String,
+      description: m['description'] as String,
+      salary: m['salary'] as String,
+      postedAgo: m['posted_ago'] as String,
+      match: (m['match_percent'] as num).toInt(),
+      isVerified: m['is_verified'] == 1,
+      teamName: m['team_name'] as String?,
+      duration: m['duration'] as String,
+      deadline: m['deadline'] as String,
+      benefits: _decodeBenefits(m['benefits']),
+      responsibilities: _decodeStringList(m['responsibilities']),
+      requirements: _decodeStringList(m['requirements']),
+      officeName: m['office_name'] as String?,
+      fullAddress: m['full_address'] as String?,
+      contactName: m['contact_name'] as String,
+      contactEmail: m['contact_email'] as String,
+      contactPhone: m['contact_phone'] as String,
+      latitude: (m['latitude'] as num).toDouble(),
+      longitude: (m['longitude'] as num).toDouble(),
+      deadlineDate: deadlineMs is int
+          ? DateTime.fromMillisecondsSinceEpoch(deadlineMs)
+          : null,
+      field: m['field'] as String?,
+    );
+  }
+
+  static List<String> _decodeStringList(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return const [];
+    return decoded.map((e) => e.toString()).toList();
+  }
+
+  static List<Benefit> _decodeBenefits(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return const [];
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map((e) => Benefit(
+              title: e['title']?.toString() ?? '',
+              description: e['description']?.toString() ?? '',
+            ))
+        .toList();
+  }
 
   String get subtitle => '$company • $location';
 

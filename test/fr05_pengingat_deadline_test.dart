@@ -79,6 +79,11 @@ void main() {
       deadlineDate: now.add(const Duration(days: 5)), // > 24 jam
     );
 
+    setUp(() {
+      // Cegah pemanggilan plugin notifikasi asli saat simulasi dijalankan di test.
+      LocalNotificationService().setTestShowHandler((job, title, body) async {});
+    });
+
     test('Tidak mengirim pengingat jika lowongan BELUM PERNAH dilihat', () {
       final notifRepo = NotifikasiRepository();
       const userId = '2411521005';
@@ -94,13 +99,13 @@ void main() {
     });
 
     test(
-        'Mengirim pengingat jika lowongan PERNAH DILIHAT dan akan tutup dalam 24 jam',
+        'Pengingat dibuat oleh server: periksaPengingatBatasAkhir tidak membuat notifikasi lokal',
         () {
       final notifRepo = NotifikasiRepository();
       const userId = '2411521005';
 
-      // Pengguna pernah membuka detail lowongan
-      LowonganDilihatRepository().catatDilihat(userId: userId, jobId: jobClosingSoon.id);
+      LowonganDilihatRepository()
+          .catatDilihat(userId: userId, jobId: jobClosingSoon.id);
 
       final generated = notifRepo.periksaPengingatBatasAkhir(
         userId: userId,
@@ -108,36 +113,32 @@ void main() {
         waktuSekarang: now,
       );
 
-      // Hanya jobClosingSoon yang memicu pengingat
-      expect(generated.length, 1);
-      final notif = generated.first;
-      expect(notif.jenis, JenisNotifikasi.pengingatBatasAkhir);
-      expect(notif.idTujuan, jobClosingSoon.id);
-      expect(notif.pesan, contains(jobClosingSoon.title)); // PRD: berisi judul lowongan
-      expect(notif.isRead, isFalse);
+      expect(generated, isEmpty);
+      expect(notifRepo.getNotifikasi(userId), isEmpty);
     });
 
-    test('Mencegah pengiriman pengingat ganda untuk lowongan yang sama', () {
+    test(
+        'Simulasi pengingat membuat notifikasi berisi judul lowongan & mencatat riwayat dilihat',
+        () {
       final notifRepo = NotifikasiRepository();
       const userId = '2411521005';
 
-      LowonganDilihatRepository().catatDilihat(userId: userId, jobId: jobClosingSoon.id);
-
-      // Pengecekan pertama -> menghasilkan 1 notifikasi
-      final firstRun = notifRepo.periksaPengingatBatasAkhir(
+      final notif = notifRepo.simulasiPengingatBatasAkhir(
         userId: userId,
-        semuaLowongan: [jobClosingSoon],
-        waktuSekarang: now,
+        job: jobClosingSoon,
+        sisaJam: 18,
       );
-      expect(firstRun.length, 1);
 
-      // Pengecekan kedua (berkala) -> tidak mengirim ulang (anti duplikasi)
-      final secondRun = notifRepo.periksaPengingatBatasAkhir(
-        userId: userId,
-        semuaLowongan: [jobClosingSoon],
-        waktuSekarang: now.add(const Duration(minutes: 5)),
+      expect(notif.jenis, JenisNotifikasi.pengingatBatasAkhir);
+      expect(notif.idTujuan, jobClosingSoon.id);
+      expect(notif.pesan, contains(jobClosingSoon.title)); // PRD: berisi judul lowongan
+      expect(notif.pesan, contains('18 jam'));
+      expect(notif.isRead, isFalse);
+      expect(
+        LowonganDilihatRepository()
+            .pernahDilihat(userId: userId, jobId: jobClosingSoon.id),
+        isTrue,
       );
-      expect(secondRun, isEmpty);
       expect(notifRepo.getNotifikasi(userId).length, 1);
     });
 
@@ -145,23 +146,19 @@ void main() {
       final notifRepo = NotifikasiRepository();
       const userId = '2411521005';
 
-      LowonganDilihatRepository().catatDilihat(userId: userId, jobId: jobClosingSoon.id);
-      notifRepo.periksaPengingatBatasAkhir(
+      final notif = notifRepo.simulasiPengingatBatasAkhir(
         userId: userId,
-        semuaLowongan: [jobClosingSoon],
-        waktuSekarang: now,
+        job: jobClosingSoon,
       );
-
       expect(notifRepo.getUnreadCount(userId), 1);
 
-      final notif = notifRepo.getNotifikasi(userId).first;
       notifRepo.tandaiDibaca(notif.id);
 
       expect(notifRepo.getUnreadCount(userId), 0);
       expect(notifRepo.getNotifikasi(userId).first.isRead, isTrue);
     });
 
-    test('Memicu notifikasi sistem HP via LocalNotificationService saat < 24 jam',
+    test('Memicu notifikasi sistem HP via LocalNotificationService',
         () async {
       Job? notifiedJob;
       String? notifiedBody;
@@ -170,15 +167,9 @@ void main() {
         notifiedBody = body;
       });
 
-      final notifRepo = NotifikasiRepository();
-      const userId = '2411521005';
-      LowonganDilihatRepository()
-          .catatDilihat(userId: userId, jobId: jobClosingSoon.id);
-
-      notifRepo.periksaPengingatBatasAkhir(
-        userId: userId,
-        semuaLowongan: [jobClosingSoon],
-        waktuSekarang: now,
+      NotifikasiRepository().simulasiPengingatBatasAkhir(
+        userId: '2411521005',
+        job: jobClosingSoon,
       );
 
       expect(notifiedJob?.id, jobClosingSoon.id);

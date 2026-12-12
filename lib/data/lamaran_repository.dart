@@ -2,6 +2,7 @@ import '../models/cv_document.dart';
 import '../models/job.dart';
 import '../models/lamaran.dart';
 import '../services/api_service.dart';
+import 'db_helper.dart';
 import 'user_session.dart';
 
 /// Exception khusus untuk kegagalan mengelola lamaran
@@ -19,6 +20,9 @@ class LamaranException implements Exception {
 /// layar bisa membaca data secara sinkron (findById / findByJobId).
 class LamaranRepository {
   static final List<Lamaran> _cache = [];
+
+  /// true jika daftar lamaran terakhir berasal dari SQLite (perangkat offline).
+  static bool lastLoadFromCache = false;
 
   final ApiService _api = ApiService();
 
@@ -82,6 +86,7 @@ class LamaranRepository {
 
     final lamaran = _parseOne(json);
     _upsert(lamaran);
+    await _simpanLokal(lamaran);
     return lamaran;
   }
 
@@ -91,12 +96,30 @@ class LamaranRepository {
       throw Exception('Gagal terhubung ke server. Periksa koneksi internet.');
     }
     final token = _requireToken();
-    final rows = await _guard(() => _api.getApplications(token));
+    final userId = UserSession().currentUserId;
+
+    final List<Map<String, dynamic>> rows;
+    try {
+      rows = await _api.getApplications(token);
+    } on ApiException catch (e) {
+      // Server menolak (mis. 401): jangan tampilkan data lokal.
+      if (e.statusCode != null) throw LamaranException(e.message);
+      // Tidak ada koneksi: pakai salinan SQLite jika ada.
+      final lokal = await _bacaLokal(userId);
+      if (lokal.isEmpty) throw LamaranException(e.message);
+      _cache
+        ..clear()
+        ..addAll(lokal);
+      lastLoadFromCache = true;
+      return List<Lamaran>.from(lokal);
+    }
 
     final daftar = rows.map(_fromApi).toList();
     _cache
       ..clear()
       ..addAll(daftar);
+    lastLoadFromCache = false;
+    await _simpanSemuaLokal(userId, daftar);
     return List<Lamaran>.from(daftar); // salinan: layar tidak mengubah cache
   }
 
@@ -149,6 +172,7 @@ class LamaranRepository {
 
     final baru = _parseOne(json);
     _upsert(baru);
+    await _simpanLokal(baru);
     return baru;
   }
 
@@ -171,11 +195,40 @@ class LamaranRepository {
     final token = _requireToken();
     await _guard(() => _api.deleteApplication(token: token, id: id));
     _cache.removeWhere((l) => l.id == id);
+    await _hapusLokal(id);
   }
 
   // ---------------------------------------------------------------------------
   // Helper internal
   // ---------------------------------------------------------------------------
+
+  // ---- Penyimpanan lokal SQLite (kegagalan tidak boleh mengganggu alur utama) ----
+
+  Future<void> _simpanLokal(Lamaran lamaran) async {
+    try {
+      await DbHelper.db.upsertLamaran(UserSession().currentUserId, lamaran);
+    } catch (_) {}
+  }
+
+  Future<void> _simpanSemuaLokal(String userId, List<Lamaran> daftar) async {
+    try {
+      await DbHelper.db.replaceLamaran(userId, daftar);
+    } catch (_) {}
+  }
+
+  Future<List<Lamaran>> _bacaLokal(String userId) async {
+    try {
+      return await DbHelper.db.getLamaran(userId);
+    } catch (_) {
+      return <Lamaran>[];
+    }
+  }
+
+  Future<void> _hapusLokal(String id) async {
+    try {
+      await DbHelper.db.deleteLamaran(id);
+    } catch (_) {}
+  }
 
   String _requireToken() {
     final token = UserSession().token;

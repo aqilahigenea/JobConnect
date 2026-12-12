@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../data/user_session.dart';
 import '../routes/app_routes.dart';
-import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/validators.dart';
+import '../viewmodels/login_view_model.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/auth_tab_switcher.dart';
 import '../widgets/login_header.dart';
@@ -28,7 +27,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = false;
   bool _submitted = false; // true setelah tombol Masuk pernah ditekan
-  bool _isLoading = false;
+  final _vm = LoginViewModel(); // logika login + state loading ada di ViewModel
 
   @override
   void initState() {
@@ -47,6 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _idController.dispose();
     _passwordController.dispose();
+    _vm.dispose();
     super.dispose();
   }
 
@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _onLoginPressed() async {
     _submitted = true;
     final isValid = _formKey.currentState?.validate() ?? false;
-    if (!isValid || _isLoading) return;
+    if (!isValid || _vm.isLoading) return;
 
     final identifier = _idController.text.trim();
     final password = _passwordController.text;
@@ -74,40 +74,20 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    setState(() => _isLoading = true);
-    try {
-      final result = await ApiService().login(
-        email: identifier,
-        password: password,
-      );
-      if (!mounted) return;
+    final success = await _vm.login(identifier: identifier, password: password);
+    if (!mounted) return;
 
-      final token = result['token']?.toString() ?? '';
-      final user = result['user'] as Map<String, dynamic>?;
-      UserSession().setAuthSession(
-        token: token,
-        email: user?['email']?.toString() ?? identifier,
-        name: user?['nama']?.toString(),
-        apiUserId: user?['id'] is int
-            ? user!['id'] as int
-            : int.tryParse(user?['id']?.toString() ?? ''),
-      );
-
+    if (success) {
       Navigator.pushReplacementNamed(context, AppRoutes.home);
-    } on ApiException catch (e) {
-      if (!mounted) return;
+    } else {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(e.message),
+            content: Text(_vm.errorMessage ?? 'Gagal masuk. Silakan coba lagi.'),
             backgroundColor: AppColors.error,
           ),
         );
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
     }
   }
 
@@ -251,10 +231,13 @@ class _LoginScreenState extends State<LoginScreen> {
             _buildUtilityRow(),
             const SizedBox(height: AppSpacing.lg),
             // (6) tombol memanggil _onLoginPressed
-            PrimaryButton(
-              label: _isLoading ? 'Memproses...' : 'Masuk',
-              trailingIcon: _isLoading ? null : Icons.arrow_forward,
-              onPressed: _isLoading ? null : _onLoginPressed,
+            ListenableBuilder(
+              listenable: _vm,
+              builder: (context, _) => PrimaryButton(
+                label: _vm.isLoading ? 'Memproses...' : 'Masuk',
+                trailingIcon: _vm.isLoading ? null : Icons.arrow_forward,
+                onPressed: _vm.isLoading ? null : _onLoginPressed,
+              ),
             ),
           ],
         ),

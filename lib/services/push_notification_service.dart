@@ -4,7 +4,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 import '../data/job_repository.dart';
-import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 import '../models/job.dart';
 import '../routes/app_routes.dart';
@@ -25,7 +24,9 @@ class PushNotificationService {
   PushNotificationService(this.navigatorKey);
 
   final GlobalKey<NavigatorState> navigatorKey;
-  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  // Getter (bukan field) agar FirebaseMessaging baru diakses saat dipakai,
+  // sehingga membuat PushNotificationService tidak error di widget test.
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
   final ValueNotifier<String?> installationId = ValueNotifier<String?>(null);
   final ValueNotifier<AuthorizationStatus?> authorizationStatus =
@@ -120,22 +121,6 @@ class PushNotificationService {
   Future<void> handleInitialMessage() async {
     final initial = await _messaging.getInitialMessage();
     if (initial != null) await _handleTap(initial);
-  }
-
-  void _showInAppBanner(RemoteMessage message) {
-    final ctx = navigatorKey.currentState?.overlay?.context;
-    if (ctx == null) return;
-    final title = message.notification?.title ?? 'Notifikasi baru';
-    ScaffoldMessenger.of(ctx).showSnackBar(
-      SnackBar(
-        content: Text(title),
-        duration: const Duration(seconds: 6),
-        action: SnackBarAction(
-          label: 'Lihat',
-          onPressed: () => _handleTap(message),
-        ),
-      ),
-    );
   }
 
   /// Membaca payload data lalu berpindah ke layar yang sesuai.

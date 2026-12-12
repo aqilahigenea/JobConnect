@@ -1,9 +1,6 @@
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/job.dart';
 import '../services/api_service.dart';
+import 'db_helper.dart';
 import 'user_session.dart';
 
 /// Sumber data lowongan dari JobConnect API (dengan fallback data dummy untuk mode offline/test).
@@ -279,7 +276,7 @@ class JobRepository {
           ..clear()
           ..addAll(jobs);
         lastLoadFromCache = false;
-        await _simpanCache(rawList); // NFR-06: simpan untuk mode offline
+        await _simpanCache(jobs); // NFR-06: simpan ke SQLite untuk mode offline
         return jobs;
       } on ApiException catch (e) {
         // Server menolak (mis. 401): jangan tampilkan cache, teruskan error.
@@ -303,28 +300,20 @@ class JobRepository {
   /// true jika daftar lowongan terakhir berasal dari cache (perangkat offline).
   static bool lastLoadFromCache = false;
 
-  static const String _cacheKey = 'jobs_cache_v1';
-
-  Future<void> _simpanCache(List<Map<String, dynamic>> rawList) async {
+  /// Simpan daftar lowongan ke SQLite (tabel `jobs`).
+  Future<void> _simpanCache(List<Job> jobs) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_cacheKey, jsonEncode(rawList));
+      await DbHelper.db.replaceJobs(jobs);
     } catch (_) {
       // Gagal menyimpan cache tidak boleh menggagalkan pemuatan data.
     }
   }
 
+  /// Baca daftar lowongan dari SQLite; null jika kosong atau gagal dibaca.
   Future<List<Job>?> _bacaCache() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_cacheKey);
-      if (raw == null || raw.isEmpty) return null;
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return null;
-      return decoded
-          .whereType<Map<String, dynamic>>()
-          .map(Job.fromApiJson)
-          .toList();
+      final jobs = await DbHelper.db.getJobs();
+      return jobs.isEmpty ? null : jobs;
     } catch (_) {
       return null;
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../data/db_helper.dart';
 import '../data/lamaran_repository.dart';
 import '../data/lowongan_dilihat_repository.dart';
 import '../data/notifikasi_repository.dart';
@@ -77,6 +78,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     // Lepas perangkat dari akun ini sebelum sesi dihapus
     await pushNotificationService.unregisterDevice();
+    if (!mounted) return;
+    // Hapus data lokal (SQLite) milik pengguna sebelumnya
+    try {
+      await DbHelper.db.clearAll();
+    } catch (_) {}
     if (!mounted) return;
     // Bersihkan data pengguna sebelumnya sebelum sesi dihapus
     LamaranRepository.clearCache();
