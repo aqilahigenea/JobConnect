@@ -4,6 +4,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { AppError, asyncHandler, parsePositiveInt } = require('../utils/helpers');
+const { applyDemoDeadline } = require('../utils/demoDeadline');
 
 const router = express.Router();
 
@@ -52,7 +53,7 @@ router.get('/jobs', requireAuth, asyncHandler(async (req, res) => {
   `;
 
   const [rows] = await pool.query(sql, params);
-  res.json({ jobs: rows });
+  res.json({ jobs: applyDemoDeadline(rows) });
 }));
 
 // GET /jobs/:id -> detail lengkap lowongan + catat ke viewed_jobs
@@ -89,7 +90,7 @@ router.get('/jobs/:id', requireAuth, asyncHandler(async (req, res) => {
     [req.user.id, jobId]
   );
 
-  res.json({ job: rows[0] });
+  res.json({ job: applyDemoDeadline(rows)[0] });
 }));
 
 module.exports = router;

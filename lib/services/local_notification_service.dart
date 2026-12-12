@@ -124,7 +124,7 @@ class LocalNotificationService {
     }
 
     try {
-      final notifId = job.id.hashCode & 0x7fffffff;
+      final notifId = ('fr05-${job.id}').hashCode & 0x7fffffff;
       const androidDetails = AndroidNotificationDetails(
         _channelId,
         _channelName,
@@ -150,8 +150,9 @@ class LocalNotificationService {
         notificationDetails: details,
         payload: job.id,
       );
-    } catch (_) {
+    } catch (e) {
       // Tetap aman jika dijalankan di widget test tanpa channel native
+      debugPrint('FR-05 gagal menampilkan pop-up: $e');
     }
 
   }

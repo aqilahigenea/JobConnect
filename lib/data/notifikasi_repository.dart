@@ -58,12 +58,45 @@ class NotifikasiRepository {
   /// Dipanggil layar (home/detail) setiap kali perlu memeriksa notifikasi.
   /// Sekarang hanya memicu sinkronisasi dengan server; pembuatan notifikasi
   /// dilakukan oleh server. Mengembalikan daftar kosong secara sinkron.
+  final Set<String> _popupDeadlineDikirim = {};
+
   List<NotifikasiItem> periksaPengingatBatasAkhir({
     required String userId,
     required List<Job> semuaLowongan,
     DateTime? waktuSekarang,
   }) {
     unawaited(sinkronkan());
+
+    // FR-05: pengingat untuk lowongan yang pernah dilihat detailnya dan akan
+    // ditutup dalam 24 jam. Dievaluasi di aplikasi sehingga pop-up tetap muncul
+    // walau sinkron server tidak membuat notifikasi baru (mis. sudah pernah dibuat).
+    final now = waktuSekarang ?? DateTime.now();
+    for (final job in semuaLowongan) {
+      final deadline = job.deadlineDate;
+      debugPrint(
+        'FR-05 cek job=${job.id} deadline=$deadline '
+        'dilihat=${LowonganDilihatRepository().pernahDilihat(userId: userId, jobId: job.id)} '
+        'now=$now',
+      );
+      if (deadline == null) continue;
+      if (!LowonganDilihatRepository()
+          .pernahDilihat(userId: userId, jobId: job.id)) {
+        continue;
+      }
+      final sisa = deadline.difference(now);
+      if (sisa <= Duration.zero || sisa > const Duration(hours: 24)) continue;
+      if (_popupDeadlineDikirim.contains(job.id)) continue;
+
+      _popupDeadlineDikirim.add(job.id);
+      unawaited(
+        LocalNotificationService().showDeadlineNotification(
+          job: job,
+          title: 'Pengingat Deadline: ${job.title}',
+          body:
+              'Lowongan "${job.title}" di ${job.company} akan ditutup kurang dari 24 jam lagi.',
+        ),
+      );
+    }
     return const [];
   }
 
@@ -106,6 +139,20 @@ class NotifikasiRepository {
       if (_initialLoadDone) {
         for (final n in baru) {
           _newNotifController.add(n);
+          // Pengingat batas akhir dipopup secara lokal oleh periksaPengingatBatasAkhir
+          if (n.jenis == JenisNotifikasi.pengingatBatasAkhir) continue;
+          // FR-05/FR-10/FR-15: pop-up sistem (notification tray) untuk notifikasi baru.
+          // Dipicu dari sinkronisasi server agar tetap muncul walau FCM tidak terkirim.
+          try {
+            await LocalNotificationService().showPush(
+              id: n.id.hashCode & 0x7fffffff,
+              title: n.judul,
+              body: n.pesan,
+              jobId: n.jenis == JenisNotifikasi.statusLamaran ? 'lamaran' : n.idTujuan,
+            );
+          } catch (_) {
+            // Abaikan jika platform tidak mendukung notifikasi lokal
+          }
         }
       }
       _initialLoadDone = true;

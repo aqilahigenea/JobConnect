@@ -4,11 +4,11 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 import '../data/job_repository.dart';
+import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 import '../models/job.dart';
 import '../routes/app_routes.dart';
 import 'api_service.dart';
-import 'local_notification_service.dart';
 
 /// Handler pesan saat aplikasi berada di background atau sudah ditutup.
 /// Harus fungsi top-level dengan anotasi ini (aturan dari modul Pertemuan 3).
@@ -101,15 +101,10 @@ class PushNotificationService {
     // Aplikasi sedang terbuka: sistem tidak menampilkan notifikasi,
     // jadi tampilkan SnackBar dan segarkan daftar notifikasi di layar.
     _messageSub = FirebaseMessaging.onMessage.listen((message) {
-      debugPrint('Data pesan: ${message.data}');
-      LocalNotificationService().showPush(
-  id: message.hashCode & 0x7fffffff,
-  title: message.notification?.title ?? 'Notifikasi baru',
-  body: message.notification?.body ?? '',
-  jobId: message.data['type'] == 'status_lamaran'
-      ? null
-      : message.data['targetId'] ?? message.data['itemId'],
-);
+      debugPrint('Pesan saat aplikasi terbuka: ${message.data}');
+      // Sinkron ulang dengan server: notifikasi baru akan muncul sebagai pop-up
+      // sekaligus banner di dalam aplikasi (satu sumber, tanpa duplikat).
+      NotifikasiRepository().sinkronkan(force: true);
     });
     // Notifikasi ditekan saat aplikasi di background.
     _openedSub = FirebaseMessaging.onMessageOpenedApp.listen(_handleTap);
