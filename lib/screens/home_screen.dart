@@ -11,7 +11,6 @@ import '../routes/app_routes.dart';
 import '../viewmodels/home_view_model.dart';
 import '../services/local_notification_service.dart';
 import '../widgets/state_views.dart';
-import '../widgets/registration_card.dart';
 
 /// Warna & gaya teks dari Figma (khusus halaman Home).
 class _C {
@@ -197,7 +196,6 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           children: [
             _buildTopBar(),
-            const RegistrationCard(),
             if (_activeBannerNotif != null) _buildInAppNotificationBanner(),
             _buildSearch(),
             _buildChips(),

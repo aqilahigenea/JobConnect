@@ -24,7 +24,6 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
   bool _isLoading = true; // sedang mengambil data?
   String? _errorMessage; // null = tidak ada error
   List<Lamaran> _lamaranList = []; // data hasil fetch
-  bool _simulateError = false; // khusus demo: paksa gagal memuat
 
   @override
   void initState() {
@@ -39,7 +38,7 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
       _errorMessage = null;
     });
     try {
-      final hasil = await _repository.fetchAll(simulateError: _simulateError);
+      final hasil = await _repository.fetchAll();
       if (!mounted) return; // layar sudah ditutup user
       setState(() => _lamaranList = hasil);
     } catch (e) {
@@ -73,17 +72,6 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
     _snack(pesan);
   }
 
-  void _onMenuSelected(String value) {
-    if (value == 'error') {
-      setState(() => _simulateError = !_simulateError);
-      _snack(_simulateError
-          ? 'Mode simulasi gagal memuat: AKTIF'
-          : 'Mode simulasi gagal memuat: nonaktif');
-    } else if (value == 'muat') {
-      _muat();
-    }
-  }
-
   // ====================== BUILD ======================
   @override
   Widget build(BuildContext context) {
@@ -101,20 +89,6 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
             color: AppColors.textPrimary,
           ),
         ),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: _onMenuSelected,
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: 'muat', child: Text('Muat ulang')),
-              PopupMenuItem(
-                value: 'error',
-                child: Text(_simulateError
-                    ? 'Matikan simulasi gagal memuat'
-                    : 'Simulasi gagal memuat'),
-              ),
-            ],
-          ),
-        ],
       ),
       body: _buildBody(),
     );

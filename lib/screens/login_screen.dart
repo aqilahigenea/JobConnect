@@ -95,6 +95,18 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.pushReplacementNamed(context, AppRoutes.register);
   }
 
+  Future<void> _goToForgotPassword() async {
+    final returnedEmail = await Navigator.pushNamed<String>(
+      context,
+      AppRoutes.forgotPassword,
+      arguments: _idController.text.trim(),
+    );
+    if (!mounted) return;
+    if (returnedEmail != null && returnedEmail.isNotEmpty) {
+      _idController.text = returnedEmail;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -198,8 +210,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 return null;
               },
               child: AppTextField(
-                label: 'Email Mahasiswa / NIM',
-                hint: 'contoh: nama@gmail.com, nama@mahasiswa.ac.id, atau NIM',
+                label: 'Email Mahasiswa',
+                hint: 'nama@unand.ac.id',
                 icon: Icons.badge_outlined,
                 controller: _idController,
                 keyboardType: TextInputType.emailAddress,
@@ -294,7 +306,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
         GestureDetector(
-          onTap: () {},
+          onTap: _goToForgotPassword,
           child: Text('Lupa Kata Sandi?', style: AppTextStyles.link),
         ),
       ],

@@ -4,6 +4,7 @@ import '../models/job.dart';
 import '../models/lamaran.dart';
 import '../screens/catatan_form_screen.dart';
 import '../screens/detail_screen.dart';
+import '../screens/forgot_password_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/lamaran_detail_screen.dart';
 import '../screens/lamaran_edit_screen.dart';
@@ -22,6 +23,7 @@ class AppRoutes {
 
   static const String login = '/login';
   static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
   static const String home = '/home';
   static const String detail = '/detail';
   static const String catatanForm = '/catatan-form';
@@ -44,6 +46,13 @@ class AppRoutes {
       case register:
         return MaterialPageRoute<void>(
           builder: (_) => const RegisterScreen(),
+          settings: settings,
+        );
+      case forgotPassword:
+        final initialEmail =
+            settings.arguments is String ? settings.arguments as String : null;
+        return MaterialPageRoute<String>(
+          builder: (_) => ForgotPasswordScreen(initialEmail: initialEmail),
           settings: settings,
         );
       case home:
