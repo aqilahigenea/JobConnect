@@ -22,12 +22,22 @@ class LocalNotificationService {
   bool _initialized = false;
   void Function(String jobId)? _onNotificationTap;
   Future<void> Function(Job job, String title, String body)? _testShowHandler;
+  Future<void> Function(int id, String title, String body, String? jobId)?
+      _testShowPushHandler;
 
   /// Hook khusus untuk pengujian otomatis tanpa plugin native.
   void setTestShowHandler(
     Future<void> Function(Job job, String title, String body)? handler,
   ) {
     _testShowHandler = handler;
+  }
+
+  /// Hook khusus untuk pengujian otomatis [showPush] tanpa plugin native.
+  void setTestShowPushHandler(
+    Future<void> Function(int id, String title, String body, String? jobId)?
+        handler,
+  ) {
+    _testShowPushHandler = handler;
   }
 
   /// Ambil objek Job yang tersimpan saat notifikasi dibuat.
@@ -156,26 +166,30 @@ class LocalNotificationService {
     }
 
   }
-      Future<void> showPush({
-  required int id,
-  required String title,
-  required String body,
-  String? jobId,
-}) async {
-  await _plugin.show(
-    id: id,
-    title: title,
-    body: body,
-    notificationDetails: const NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        importance: Importance.max,
-        priority: Priority.high,
+  Future<void> showPush({
+    required int id,
+    required String title,
+    required String body,
+    String? jobId,
+  }) async {
+    if (_testShowPushHandler != null) {
+      await _testShowPushHandler!(id, title, body, jobId);
+      return;
+    }
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          importance: Importance.max,
+          priority: Priority.high,
+        ),
       ),
-    ),
-    payload: jobId,
-  );
-}
+      payload: jobId,
+    );
+  }
 
 }

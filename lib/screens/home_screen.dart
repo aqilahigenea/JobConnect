@@ -5,7 +5,6 @@ import '../data/job_repository.dart';
 import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 import '../models/job.dart';
-import '../main.dart';
 import '../models/notifikasi.dart';
 import '../routes/app_routes.dart';
 import '../viewmodels/home_view_model.dart';
@@ -82,7 +81,6 @@ class _HomeScreenState extends State<HomeScreen> {
   List<String> get _fieldOptions => _vm.fieldOptions;
 
   StreamSubscription<NotifikasiItem>? _notifSub;
-  Timer? _deadlineCheckTimer;
   NotifikasiItem? _activeBannerNotif;
 
   @override
@@ -98,8 +96,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     _loadJobs();
     _listenToNotifications();
-    _startPeriodicDeadlineCheck();
-    pushNotificationService.registerDevice();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       LocalNotificationService().requestPermissionIfNeeded();
     });
@@ -114,25 +110,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _startPeriodicDeadlineCheck() {
-    _deadlineCheckTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (!mounted || _jobs.isEmpty) return;
-      // FR-05: hanya periksa saat Home adalah halaman paling depan, agar pop-up
-      // lowongan lain tidak muncul saat pengguna sedang membuka detail lowongan.
-      final homeAktif = ModalRoute.of(context)?.isCurrent ?? false;
-      if (homeAktif) {
-        NotifikasiRepository().periksaPengingatBatasAkhir(
-          userId: UserSession().currentUserId,
-          semuaLowongan: _jobs,
-        );
-      }
-      NotifikasiRepository().sinkronkan();
-    });
-  }
-
   @override
   void dispose() {
-    _deadlineCheckTimer?.cancel();
     _notifSub?.cancel();
     _searchController.dispose();
     _vm.dispose();

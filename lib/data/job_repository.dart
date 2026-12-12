@@ -6,6 +6,7 @@ import 'user_session.dart';
 /// Sumber data lowongan dari JobConnect API (dengan fallback data dummy untuk mode offline/test).
 class JobRepository {
   static final List<Job> _cachedApiJobs = [];
+  List<Job> get cachedJobs => List.unmodifiable(_cachedApiJobs);
   static List<Job> get _jobs => [
     Job(
       id: '1',
