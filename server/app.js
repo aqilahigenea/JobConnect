@@ -9,7 +9,6 @@ const applicationsRoutes = require('./src/routes/applications');
 const preferencesRoutes = require('./src/routes/preferences');
 const notificationsRoutes = require('./src/routes/notifications');
 const employerRoutes = require('./src/routes/employer');
-const devicesRoutes = require('./src/routes/devices');
 const errorHandler = require('./src/middleware/errorHandler');
 
 const app = express();
@@ -30,7 +29,6 @@ app.use('/applications', applicationsRoutes);
 app.use('/preferences', preferencesRoutes);
 app.use('/notifications', notificationsRoutes);
 app.use('/employer', employerRoutes);
-app.use('/devices', devicesRoutes);
 
 // Handler 404 untuk endpoint yang tidak dikenali
 app.use((req, res) => {
