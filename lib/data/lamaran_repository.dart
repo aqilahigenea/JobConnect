@@ -5,8 +5,6 @@ import '../services/api_service.dart';
 import 'db_helper.dart';
 import 'user_session.dart';
 
-/// Exception khusus untuk kegagalan mengelola lamaran
-/// (sama polanya dengan AuthException di modul).
 class LamaranException implements Exception {
   final String message;
   const LamaranException(this.message);
@@ -15,21 +13,15 @@ class LamaranException implements Exception {
   String toString() => message;
 }
 
-/// Data layer lamaran (Modul 2). Sumber kebenaran adalah JobConnect API
-/// (tabel `applications` di TiDB). [_cache] hanya salinan hasil server agar
-/// layar bisa membaca data secara sinkron (findById / findByJobId).
 class LamaranRepository {
   static final List<Lamaran> _cache = [];
 
-  /// true jika daftar lamaran terakhir berasal dari SQLite (perangkat offline).
   static bool lastLoadFromCache = false;
 
   final ApiService _api = ApiService();
 
-  /// Dipanggil saat logout agar data pengguna sebelumnya tidak terbawa.
   static void clearCache() => _cache.clear();
 
-  /// Cari lamaran yang sudah pernah dikirim untuk lowongan tertentu.
   Lamaran? findByJobId(String jobId) {
     for (final l in _cache) {
       if (l.jobId == jobId) return l;
@@ -37,7 +29,6 @@ class LamaranRepository {
     return null;
   }
 
-  /// Ambil 1 lamaran dari cache berdasarkan id (null jika tidak ada).
   Lamaran? findById(String id) {
     for (final l in _cache) {
       if (l.id == id) return l;
@@ -45,8 +36,6 @@ class LamaranRepository {
     return null;
   }
 
-  /// FR-06 (Create): kirim lamaran baru beserta CV ke server.
-  /// [simulateError] = true -> melempar exception untuk menguji error state.
   Future<Lamaran> submit({
     required Job job,
     required String namaPelamar,
@@ -90,7 +79,6 @@ class LamaranRepository {
     return lamaran;
   }
 
-  /// FR-07 (Read): ambil SEMUA lamaran milik pengguna, yang terbaru di atas.
   Future<List<Lamaran>> fetchAll({bool simulateError = false}) async {
     if (simulateError) {
       throw Exception('Gagal terhubung ke server. Periksa koneksi internet.');
@@ -102,9 +90,9 @@ class LamaranRepository {
     try {
       rows = await _api.getApplications(token);
     } on ApiException catch (e) {
-      // Server menolak (mis. 401): jangan tampilkan data lokal.
+
       if (e.statusCode != null) throw LamaranException(e.message);
-      // Tidak ada koneksi: pakai salinan SQLite jika ada.
+
       final lokal = await _bacaLokal(userId);
       if (lokal.isEmpty) throw LamaranException(e.message);
       _cache
@@ -120,13 +108,9 @@ class LamaranRepository {
       ..addAll(daftar);
     lastLoadFromCache = false;
     await _simpanSemuaLokal(userId, daftar);
-    return List<Lamaran>.from(daftar); // salinan: layar tidak mengubah cache
+    return List<Lamaran>.from(daftar);
   }
 
-  /// FR-08 (Update): ubah data lamaran yang masih "diproses".
-  /// CV / dokumen tambahan hanya dikirim jika berkasnya baru (bytes != null).
-  /// Dokumen tambahan dihapus di server jika [dokumenTambahan] null
-  /// tetapi lamaran sebelumnya punya dokumen tambahan.
   Future<Lamaran> update({
     required String id,
     required String namaPelamar,
@@ -144,7 +128,7 @@ class LamaranRepository {
     if (lama == null) {
       throw const LamaranException('Lamaran tidak ditemukan.');
     }
-    // aturan bisnis PRD FR-08: hanya status "diproses" yang boleh diedit
+
     if (!lama.bisaDiubah) {
       throw LamaranException(
         'Lamaran berstatus ${lama.status.label} tidak dapat diedit.',
@@ -176,7 +160,6 @@ class LamaranRepository {
     return baru;
   }
 
-  /// FR-09 (Delete): batalkan (hapus) lamaran yang masih "diproses".
   Future<void> delete(String id, {bool simulateError = false}) async {
     if (simulateError) {
       throw Exception('Gagal terhubung ke server. Periksa koneksi internet.');
@@ -185,7 +168,7 @@ class LamaranRepository {
     if (lama == null) {
       throw const LamaranException('Lamaran tidak ditemukan.');
     }
-    // aturan bisnis PRD FR-09: hanya status "diproses" yang boleh dibatalkan
+
     if (!lama.bisaDiubah) {
       throw LamaranException(
         'Lamaran berstatus ${lama.status.label} tidak dapat dibatalkan.',
@@ -197,12 +180,6 @@ class LamaranRepository {
     _cache.removeWhere((l) => l.id == id);
     await _hapusLokal(id);
   }
-
-  // ---------------------------------------------------------------------------
-  // Helper internal
-  // ---------------------------------------------------------------------------
-
-  // ---- Penyimpanan lokal SQLite (kegagalan tidak boleh mengganggu alur utama) ----
 
   Future<void> _simpanLokal(Lamaran lamaran) async {
     try {
@@ -238,8 +215,6 @@ class LamaranRepository {
     return token;
   }
 
-  /// Ubah ApiException dari service menjadi LamaranException agar layar
-  /// bisa menampilkan pesan yang sama polanya.
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
@@ -258,12 +233,9 @@ class LamaranRepository {
 
   void _upsert(Lamaran lamaran) {
     _cache.removeWhere((l) => l.id == lamaran.id);
-    _cache.insert(0, lamaran); // terbaru di atas
+    _cache.insert(0, lamaran);
   }
 
-  /// Map baris `applications` dari API ke model Lamaran.
-  /// Server menyimpan 4 status ('dikirim','diproses','diterima','ditolak');
-  /// PRD hanya memakai 3, jadi 'dikirim' ditampilkan sebagai 'diproses'.
   Lamaran _fromApi(Map<String, dynamic> m) {
     final extraName = _str(m, 'dok_tambahan_filename');
 
@@ -299,7 +271,7 @@ class LamaranRepository {
         return LamaranStatus.diterima;
       case 'ditolak':
         return LamaranStatus.ditolak;
-      default: // 'dikirim' dan 'diproses'
+      default:
         return LamaranStatus.diproses;
     }
   }

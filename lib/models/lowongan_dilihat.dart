@@ -1,7 +1,5 @@
-/// Entitas data riwayat lowongan yang dilihat pengguna (FR-05).
-/// Dicatat otomatis saat pengguna membuka detail lowongan, sebagai dasar
-/// pengingat batas akhir lowongan.
-/// Bukan fitur bookmark dan tidak ditampilkan sebagai daftar.
+
+
 class LowonganDilihat {
   final String userId;
   final String jobId;

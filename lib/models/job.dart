@@ -6,20 +6,18 @@ class Benefit {
   const Benefit({required this.title, required this.description});
 }
 
-/// Model data lowongan JobConnect.
 class Job {
-  // ---- Field asli (dipakai Home) ----
+
   final String id;
   final String title;
   final String company;
   final String location;
-  final String type; // Magang / Paruh Waktu / Freelance
+  final String type;
   final String description;
   final String salary;
   final String postedAgo;
-  final int match; // persen kecocokan dengan preferensi
+  final int match;
 
-  // ---- Field tambahan untuk Detail (opsional) ----
   final bool isVerified;
   final String? teamName;
   final String duration;
@@ -34,8 +32,8 @@ class Job {
   final String contactPhone;
   final double latitude;
   final double longitude;
-  final DateTime? deadlineDate; // Tanggal batas akhir untuk evaluasi FR-05
-  final String? field; // Bidang pekerjaan (IT, Desain, F&B, ...) untuk filter FR-02
+  final DateTime? deadlineDate;
+  final String? field;
 
   const Job({
     required this.id,
@@ -65,9 +63,6 @@ class Job {
     this.field,
   });
 
-  // ---- Serialisasi SQLite (Dart object <-> Map) ----
-
-  /// Object -> Map untuk disimpan ke SQLite. List dikodekan sebagai JSON text.
   Map<String, dynamic> toMap() => {
         'id': id,
         'title': title,
@@ -99,7 +94,6 @@ class Job {
         'field': field,
       };
 
-  /// Map (baris SQLite) -> Object.
   factory Job.fromMap(Map<String, dynamic> m) {
     final deadlineMs = m['deadline_date'];
     return Job(
@@ -155,7 +149,6 @@ class Job {
 
   String get subtitle => '$company • $location';
 
-  // ---- Getter yang dipakai detail_screen.dart ----
   String get allowance => salary;
   String get workType => type;
   String get team => teamName ?? company;
@@ -163,7 +156,6 @@ class Job {
   String get address => fullAddress ?? location;
   List<String> get tags => [type, location];
 
-  /// Menentukan apakah pekerjaan dilakukan secara remote/online.
   bool get isRemote {
     final loc = location.toLowerCase();
     final addr = (fullAddress ?? '').toLowerCase();
@@ -175,7 +167,6 @@ class Job {
         desc.contains('kerja remote');
   }
 
-  /// Factory untuk memetakan respons JSON dari JobConnect REST API.
   factory Job.fromApiJson(Map<String, dynamic> json) {
     final id = json['id']?.toString() ?? '';
     final title = json['judul']?.toString() ?? '-';
@@ -299,29 +290,23 @@ class Job {
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
-  // ---- FR-05 Helper Batas Akhir Lowongan ----
-
-  /// Mengambil tanggal penutupan lowongan (dari deadlineDate atau parsing string deadline)
   DateTime? get closingDate {
     if (deadlineDate != null) return deadlineDate;
     return _parseDeadlineString(deadline);
   }
 
-  /// Menghitung sisa durasi hingga lowongan ditutup (null jika batas akhir tidak valid)
   Duration? get timeRemaining {
     final close = closingDate;
     if (close == null) return null;
     return close.difference(DateTime.now());
   }
 
-  /// Cek apakah lowongan akan ditutup dalam kurun waktu 24 jam ke depan (FR-05)
   bool get isClosingWithin24Hours {
     final diff = timeRemaining;
     if (diff == null) return false;
     return !diff.isNegative && diff <= const Duration(hours: 24);
   }
 
-  /// Teks ringkas sisa waktu penutupan
   String get remainingTimeString {
     final diff = timeRemaining;
     if (diff == null) return deadline;
@@ -338,7 +323,6 @@ class Job {
     return '$days hari lagi';
   }
 
-  /// Helper untuk mem-parsing format tanggal bahasa Indonesia seperti '30 Nov 2026'
   static DateTime? _parseDeadlineString(String text) {
     try {
       final parts = text.trim().split(RegExp(r'\s+'));

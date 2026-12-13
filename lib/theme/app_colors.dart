@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Palet warna JobConnect (diambil dari desain Figma "Masuk Akun").
 class AppColors {
   AppColors._();
 
@@ -12,7 +11,7 @@ class AppColors {
 
   static const primary = Color(0xFF004AC6);
   static const primaryButton = Color(0xFF2563EB);
-  static const logoAura = Color(0x99DBE1FF); // #DBE1FF, opacity 60%
+  static const logoAura = Color(0x99DBE1FF);
 
   static const badgeBlueBg = Color(0xFFE7EEFF);
   static const badgeBlueText = Color(0xFF1D4ED8);

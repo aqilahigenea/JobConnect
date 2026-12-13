@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-/// Gaya teks: Plus Jakarta Sans untuk judul, Inter untuk sisanya.
 class AppTextStyles {
   AppTextStyles._();
 

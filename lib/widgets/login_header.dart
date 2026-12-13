@@ -4,11 +4,9 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 
-/// Bagian atas halaman: logo, badge kategori (opsional), judul, dan subjudul.
 class LoginHeader extends StatelessWidget {
   const LoginHeader({super.key, this.showCategoryChips = true});
 
-  /// Halaman Masuk menampilkan chip kategori; halaman Daftar tidak (sesuai desain Figma).
   final bool showCategoryChips;
 
   @override

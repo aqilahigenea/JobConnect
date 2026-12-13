@@ -9,7 +9,6 @@ import '../utils/lamaran_validators.dart';
 import '../utils/validators.dart';
 import '../widgets/state_views.dart';
 
-// ---------- Warna & gaya dari desain Figma "Form Ajukan Lamaran" ----------
 const _pageBg = Color(0xFFF8FAFC);
 const _ink = Color(0xFF1E293B);
 const _blue = Color(0xFF2563EB);
@@ -38,17 +37,8 @@ TextStyle _inter(double size, FontWeight w, Color c, {double? height}) =>
 TextStyle _jakarta(double size, FontWeight w, Color c) =>
     GoogleFonts.plusJakartaSans(fontSize: size, fontWeight: w, color: c);
 
-/// FR-06 (Create): form pengajuan lamaran + upload CV.
-///
-/// Alur workflow:
-///   Input/Event  -> pengguna mengisi form & menekan "Kirim Lamaran"
-///   State        -> _isSubmitting, _errorMessage, CV terpilih, isi controller
-///   Validation   -> validator tiap field + validasi CV (format & ukuran)
-///   Feedback     -> pesan error di field, SnackBar, loading, ErrorBanner
-///   Navigation   -> Navigator.pop(context, lamaran) : mengembalikan Lamaran
-///                   ke DetailScreen
 class LamaranFormScreen extends StatefulWidget {
-  // Data yang DITERIMA dari DetailScreen (lewat arguments)
+
   final Job job;
 
   const LamaranFormScreen({super.key, required this.job});
@@ -60,7 +50,6 @@ class LamaranFormScreen extends StatefulWidget {
 class _LamaranFormScreenState extends State<LamaranFormScreen> {
   static const _maxPesan = 300;
 
-  // (1) kunci Form + kunci field dokumen + controller
   final _formKey = GlobalKey<FormState>();
   final _cvKey = GlobalKey<FormFieldState<CvDocument>>();
   final _extraKey = GlobalKey<FormFieldState<CvDocument>>();
@@ -71,10 +60,9 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
 
   final _repository = LamaranRepository();
 
-  // (2) variabel state
   bool _isSubmitting = false;
   String? _errorMessage;
-  bool _simulateError = false; // khusus demo: paksa pengiriman gagal
+  bool _simulateError = false;
 
   CvDocument? get _cv => _cvKey.currentState?.value;
   CvDocument? get _extraDoc => _extraKey.currentState?.value;
@@ -87,7 +75,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
       _cv != null ||
       _extraDoc != null;
 
-  // (3) controller wajib dibuang
   @override
   void dispose() {
     _namaController.dispose();
@@ -103,15 +90,14 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // (4) pilih dokumen -> simpan ke FormField agar ikut divalidasi
   Future<void> _pickDoc(
     GlobalKey<FormFieldState<CvDocument>> key,
     String title,
   ) async {
-    if (_isSubmitting) return; // saat mengirim, jangan ganti berkas
+    if (_isSubmitting) return;
     try {
-      final doc = await CvPicker.pickCv(); // buka file chooser asli
-      if (!mounted || doc == null) return; // null = user batal
+      final doc = await CvPicker.pickCv();
+      if (!mounted || doc == null) return;
       key.currentState?.didChange(doc);
     } catch (e) {
       if (!mounted) return;
@@ -119,20 +105,17 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     }
   }
 
-  // (5) EVENT: tombol "Kirim Lamaran" ditekan
   Future<void> _submit() async {
-    FocusScope.of(context).unfocus(); // tutup keyboard
+    FocusScope.of(context).unfocus();
 
-    // VALIDATION: periksa semua field di dalam Form
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid) {
       _snack('Periksa kembali isian yang masih salah.');
       return;
     }
     final cv = _cv;
-    if (cv == null) return; // sudah dijamin tidak null oleh validator CV
+    if (cv == null) return;
 
-    // STATE: masuk ke loading
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -149,14 +132,13 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
         dokumenTambahan: _extraDoc,
         simulateError: _simulateError,
       );
-      // setelah await, pastikan layar masih ada sebelum memakai context
+
       if (!mounted) return;
 
-      // NAVIGATION/RESULT: tutup form sambil MENGEMBALIKAN objek Lamaran
       Navigator.pop(context, lamaran);
     } on LamaranException catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = e.message); // error yang dikenali
+      setState(() => _errorMessage = e.message);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -197,15 +179,13 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     }
   }
 
-  // ====================== BUILD ======================
-
   @override
   Widget build(BuildContext context) {
-    // PopScope: cegah keluar tidak sengaja saat form sudah terisi
+
     return PopScope<Object?>(
       canPop: !_hasUnsavedInput && !_isSubmitting,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop || _isSubmitting) return; // saat mengirim, Back diabaikan
+        if (didPop || _isSubmitting) return;
         final nav = Navigator.of(context);
         final shouldLeave = await _confirmDiscard();
         if (shouldLeave && mounted) nav.pop();
@@ -222,7 +202,7 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
                 child: Form(
                   key: _formKey,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
-                  // rebuild tiap ada perubahan agar canPop selalu terbaru
+
                   onChanged: () => setState(() {}),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,7 +230,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Top app bar ----------
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
       backgroundColor: Colors.white.withValues(alpha: 0.95),
@@ -261,12 +240,12 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
       leading: IconButton(
         tooltip: 'Kembali',
         icon: const Icon(Icons.arrow_back_ios_new, size: 16, color: _ink),
-        // maybePop -> menghormati PopScope (dialog "Buang isian?")
+
         onPressed: () => Navigator.maybePop(context),
       ),
       title: Text('Ajukan Lamaran', style: _jakarta(17, FontWeight.w600, _ink)),
       actions: [
-        // khusus demo: hapus menu ini jika tidak diperlukan
+
         PopupMenuButton<String>(
           icon: Icon(Icons.more_vert, size: 20, color: _slate400),
           onSelected: _onMenuSelected,
@@ -286,7 +265,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Bottom action bar ----------
   Widget _buildBottomBar() {
     return Container(
       decoration: const BoxDecoration(
@@ -315,7 +293,7 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
                 width: double.infinity,
                 height: 48,
                 child: FilledButton(
-                  // null = tombol nonaktif selama loading
+
                   onPressed: _isSubmitting ? null : _submit,
                   style: FilledButton.styleFrom(
                     backgroundColor: _blue,
@@ -354,7 +332,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Kartu & komponen umum ----------
   Widget _card({required Widget child}) {
     return Container(
       width: double.infinity,
@@ -375,7 +352,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  /// Judul kartu: ikon + judul (+ tanda * wajib) + keterangan di kanan.
   Widget _cardTitle(
     IconData icon,
     String title, {
@@ -422,7 +398,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Ringkasan lowongan (data yang DITERIMA dari Detail) ----------
   Widget _buildJobCard() {
     final job = widget.job;
     final initial = job.company.isNotEmpty ? job.company[0].toUpperCase() : '?';
@@ -517,7 +492,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Input teks ----------
   InputDecoration _decoration({
     required String hint,
     EdgeInsets padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12.5),
@@ -581,7 +555,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Section: Data Pribadi ----------
   Widget _buildDataPribadiCard() {
     return _card(
       child: Column(
@@ -632,7 +605,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Section: Upload CV / Resume ----------
   Widget _buildCvCard() {
     return _card(
       child: FormField<CvDocument>(
@@ -708,7 +680,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  /// Kartu "File Uploaded" (dipakai CV dan dokumen tambahan).
   Widget _buildFileCard({
     required CvDocument doc,
     required bool valid,
@@ -803,7 +774,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Section: Dokumen Tambahan (Opsional) ----------
   Widget _buildExtraCard() {
     return _card(
       child: FormField<CvDocument>(
@@ -871,7 +841,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Section: Pesan untuk Recruiter ----------
   Widget _buildPesanCard() {
     return _card(
       child: Column(
@@ -911,7 +880,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     );
   }
 
-  // ---------- Syarat & ketentuan ----------
   Widget _buildAgreement() {
     return FormField<bool>(
       initialValue: false,
@@ -976,9 +944,6 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
   }
 }
 
-// ====================== Widget pendukung ======================
-
-/// Kotak upload dengan garis putus-putus ("Compact Upload Box").
 class _UploadBox extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -1075,7 +1040,6 @@ class _DashedBorderPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
-/// Tombol ikon 32x32 dengan sudut membulat (Ganti / Hapus berkas).
 class _SquareIconButton extends StatelessWidget {
   final IconData icon;
   final Color color;

@@ -4,7 +4,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 
-/// Tombol utama (aksi terpenting di satu layar).
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,

@@ -3,8 +3,6 @@ import 'package:flutter/foundation.dart';
 import '../data/user_session.dart';
 import '../services/api_service.dart';
 
-/// ViewModel layar Login: menjalankan proses masuk ke JobConnect API dan
-/// menyimpan sesi. Layar cukup membaca [isLoading] / [errorMessage].
 class LoginViewModel extends ChangeNotifier {
   LoginViewModel({ApiService? api}) : _api = api ?? ApiService();
 
@@ -17,8 +15,6 @@ class LoginViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  /// Mengembalikan true jika login berhasil (sesi sudah tersimpan).
-  /// Jika gagal, pesan kesalahan ada di [errorMessage].
   Future<bool> login({
     required String identifier,
     required String password,

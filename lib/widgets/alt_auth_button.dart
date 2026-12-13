@@ -4,7 +4,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 
-/// Tombol alternatif berlatar terang (SSO Kampus, Google).
 class AltAuthButton extends StatelessWidget {
   const AltAuthButton({
     super.key,

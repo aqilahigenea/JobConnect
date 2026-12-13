@@ -9,17 +9,9 @@ import '../models/job.dart';
 import '../models/lamaran.dart';
 import '../models/preferensi.dart';
 
-/// Pengelola database SQLite lokal (pola Singleton).
-///
-/// Tabel:
-/// - `jobs`    : salinan daftar lowongan terakhir dari server (mode offline).
-/// - `lamaran` : salinan lamaran milik pengguna, dipisah per `user_id`.
-///
-/// Sumber kebenaran tetap server; database ini hanya penyimpanan lokal.
 class DbHelper {
   DbHelper._internal();
 
-  /// Satu-satunya instance DbHelper di seluruh aplikasi.
   static final DbHelper db = DbHelper._internal();
 
   static const String _dbName = 'jobconnect.db';
@@ -29,8 +21,6 @@ class DbHelper {
   static const String tableLamaran = 'lamaran';
   static const String tablePreferensi = 'preferensi';
 
-  // Future disimpan (bukan hanya Database) agar pemanggilan bersamaan
-  // tidak membuka koneksi dua kali.
   Future<Database>? _opening;
 
   Future<Database> get database => _opening ??= _initDB();
@@ -46,7 +36,7 @@ class DbHelper {
         onUpgrade: _onUpgrade,
       );
     } catch (_) {
-      _opening = null; // izinkan percobaan ulang pada pemanggilan berikutnya
+      _opening = null;
       rethrow;
     }
   }
@@ -125,11 +115,6 @@ class DbHelper {
     ''');
   }
 
-  // ---------------------------------------------------------------------------
-  // Lowongan (jobs)
-  // ---------------------------------------------------------------------------
-
-  /// Ganti seluruh isi tabel lowongan dengan [jobs] (urutan dipertahankan).
   Future<void> replaceJobs(List<Job> jobs) async {
     final db = await database;
     await db.transaction((txn) async {
@@ -146,18 +131,12 @@ class DbHelper {
     });
   }
 
-  /// Baca semua lowongan tersimpan, urut seperti saat disimpan.
   Future<List<Job>> getJobs() async {
     final db = await database;
     final rows = await db.query(tableJobs, orderBy: 'position ASC');
     return rows.map(Job.fromMap).toList();
   }
 
-  // ---------------------------------------------------------------------------
-  // Lamaran
-  // ---------------------------------------------------------------------------
-
-  /// Create/Update satu lamaran milik [userId].
   Future<void> upsertLamaran(String userId, Lamaran lamaran) async {
     final db = await database;
     await db.insert(
@@ -167,7 +146,6 @@ class DbHelper {
     );
   }
 
-  /// Ganti seluruh lamaran milik [userId] dengan hasil terbaru dari server.
   Future<void> replaceLamaran(String userId, List<Lamaran> daftar) async {
     final db = await database;
     await db.transaction((txn) async {
@@ -184,7 +162,6 @@ class DbHelper {
     });
   }
 
-  /// Read: semua lamaran milik [userId], yang terbaru di atas.
   Future<List<Lamaran>> getLamaran(String userId) async {
     final db = await database;
     final rows = await db.query(
@@ -196,17 +173,11 @@ class DbHelper {
     return rows.map(Lamaran.fromMap).toList();
   }
 
-  /// Delete satu lamaran berdasarkan id.
   Future<void> deleteLamaran(String id) async {
     final db = await database;
     await db.delete(tableLamaran, where: 'id = ?', whereArgs: [id]);
   }
 
-  // ---------------------------------------------------------------------------
-  // Preferensi
-  // ---------------------------------------------------------------------------
-
-  /// Simpan atau perbarui preferensi pengguna di SQLite.
   Future<void> savePreferensi(Preferensi preferensi) async {
     final db = await database;
     await db.insert(
@@ -223,7 +194,6 @@ class DbHelper {
     );
   }
 
-  /// Baca preferensi milik [userId] dari SQLite.
   Future<Preferensi?> getPreferensi(String userId) async {
     final db = await database;
     final rows = await db.query(
@@ -248,7 +218,6 @@ class DbHelper {
     );
   }
 
-  /// Hapus preferensi milik [userId] dari SQLite.
   Future<void> deletePreferensi(String userId) async {
     final db = await database;
     await db.delete(
@@ -258,11 +227,6 @@ class DbHelper {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Umum
-  // ---------------------------------------------------------------------------
-
-  /// Hapus seluruh data lokal (dipanggil saat logout).
   Future<void> clearAll() async {
     final db = await database;
     await db.transaction((txn) async {

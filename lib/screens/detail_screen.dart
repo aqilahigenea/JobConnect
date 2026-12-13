@@ -12,7 +12,6 @@ import '../routes/app_routes.dart';
 import '../services/location_service.dart';
 import '../services/route_service.dart';
 
-// Warna dari desain Figma
 const _bg = Color(0xFFF9F9FF);
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF434655);
@@ -40,14 +39,13 @@ class _DetailScreenState extends State<DetailScreen> {
   void initState() {
     super.initState();
     _job = widget.item;
-    // FR-05: Dicatat otomatis saat pengguna membuka detail lowongan (PRD 2.5)
+
     final userId = UserSession().currentUserId;
     LowonganDilihatRepository().catatDilihat(
       userId: userId,
       jobId: item.id,
     );
 
-    // Cek pengingat batas akhir jika lowongan ini ditutup dalam <= 24 jam
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotifikasiRepository().periksaPengingatBatasAkhir(
         userId: userId,
@@ -68,20 +66,19 @@ class _DetailScreenState extends State<DetailScreen> {
         });
       }
     } catch (_) {
-      // Tetap gunakan data ringkasan yang sudah ada jika detail gagal dimuat
+
     }
   }
 
   Future<void> _lamarPekerjaan() async {
-    // 1. Buka form pengajuan lamaran
+
     final lamaran = await Navigator.pushNamed<Lamaran>(
       context,
       AppRoutes.lamaranForm,
       arguments: item,
     );
-    if (!mounted || lamaran == null) return; // pengguna membatalkan
+    if (!mounted || lamaran == null) return;
 
-    // 2. Buka layar status pengajuan sukses (FR-06 Feedback)
     final lihatStatus = await Navigator.pushNamed<bool>(
       context,
       AppRoutes.lamaranSukses,
@@ -89,7 +86,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
     if (!mounted) return;
 
-    // 3. Jika pengguna memilih "Lihat Status Lamaran", arahkan ke Detail Lamaran (FR-07)
     if (lihatStatus == true) {
       Navigator.pushNamed(
         context,
@@ -142,7 +138,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  // ---------- FR-05: Peringatan Batas Akhir (< 24 Jam) ----------
   Widget _buildDeadlineWarning() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -226,7 +221,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  // ---------- Hero ----------
   Widget _buildHero() {
     return _Card(
       child: Column(
@@ -408,7 +402,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  // ---------- Kompensasi & Manfaat ----------
   Widget _buildBenefits() {
     const colors = [_teal, _blue, _blueDark, Color(0xFF007B71)];
     const icons = [
@@ -489,7 +482,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  // ---------- Deskripsi Pekerjaan ----------
   Widget _buildDescription() {
     return _Card(
       child: Column(
@@ -549,7 +541,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  // ---------- Persyaratan ----------
   Widget _buildRequirements() {
     return _Card(
       child: Column(
@@ -589,7 +580,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  // ---------- Lokasi ----------
   Widget _buildLocation(BuildContext context) {
     return _Card(
       border: true,
@@ -676,14 +666,13 @@ class _DetailScreenState extends State<DetailScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          // Pratinjau peta interaktif (FR-04: Sistem menampilkan lokasi kerja pada peta)
+
           _InteractiveLocationMap(item: item),
         ],
       ),
     );
   }
 
-  // ---------- Kontak ----------
   Widget _buildContact() {
     return _Card(
       child: Column(
@@ -753,7 +742,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  // ---------- Bottom bar ----------
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
@@ -793,8 +781,6 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 }
-
-// ================= Widget kecil pendukung =================
 
 class _Card extends StatelessWidget {
   final Widget child;
@@ -933,10 +919,6 @@ class _MetaTile extends StatelessWidget {
   }
 }
 
-/// Widget Peta Interaktif Lokasi Kerja (FR-04):
-/// - Kerja remote: hanya menampilkan posisi GPS pengguna saat ini di peta.
-/// - Kerja dengan lokasi kantor: menampilkan posisi GPS pengguna, lokasi tempat kerja
-///   dari database, jarak garis lurus (FR-04), serta rute dari posisi sekarang ke tempat kerja.
 class _InteractiveLocationMap extends StatefulWidget {
   final Job item;
 
@@ -1625,7 +1607,6 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
       return const SizedBox.shrink();
     }
 
-    // Pekerjaan dengan tempat kerja fisik (rute + jarak garis lurus FR-04)
     if (_routeResult != null) {
       final straightText =
           RouteService.formatDistance(_routeResult!.straightLineMeters);
@@ -1724,7 +1705,7 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Container Peta Interaktif
+
         Container(
           height: 220,
           width: double.infinity,
@@ -1752,7 +1733,7 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                 ),
                 children: _buildMapLayers(),
               ),
-              // Overlay jika remote namun GPS belum tersedia
+
               if (isRemote && !_isLoadingLocation && _userPosition == null)
                 Positioned.fill(
                   child: Container(
@@ -1793,7 +1774,7 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                     ),
                   ),
                 ),
-              // Tombol Kontrol Peta (Zoom & Recenter) di Kanan Atas
+
               Positioned(
                 top: 8,
                 right: 8,
@@ -1821,7 +1802,7 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                   ],
                 ),
               ),
-              // Badge Jarak / Status GPS di Kiri Bawah
+
               Positioned(
                 left: 8,
                 bottom: 8,
@@ -1831,7 +1812,7 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
                   child: _buildMapStatusBadge(),
                 ),
               ),
-              // Tombol Buka Peta Penuh di Kanan Bawah
+
               Positioned(
                 right: 8,
                 bottom: 8,
@@ -1870,7 +1851,7 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
         const SizedBox(height: 10),
         _buildRouteInfoSummary(),
         const SizedBox(height: 12),
-        // Tombol aksi peta di bawah
+
         SizedBox(
           width: double.infinity,
           height: 42,

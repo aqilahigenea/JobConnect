@@ -11,8 +11,6 @@ import '../widgets/auth_tab_switcher.dart';
 import '../widgets/login_header.dart';
 import '../widgets/primary_button.dart';
 
-/// Halaman Pendaftaran Akun — Form bersih dengan validasi error langsung di bawah field,
-/// format email @gmail.com, serta keyboard input yang lancar dan responsif.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -86,7 +84,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _onFieldChanged(String field) {
     if (!_submitted) {
-      // Rebuild hanya untuk menampilkan/menyembunyikan tombol clear (X)
+
       setState(() {});
       return;
     }
@@ -238,7 +236,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Nama Lengkap
+
           AppTextField(
             label: 'Nama Lengkap',
             hint: 'Nama lengkap',
@@ -250,7 +248,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // 2. Email (.ac.id)
           AppTextField(
             label: 'Email Kampus (.ac.id)',
             hint: 'contoh: nama@student.unand.ac.id',
@@ -262,7 +259,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // 3. Kata Sandi
           AppTextField(
             label: 'Kata Sandi',
             hint: 'Minimal 8 karakter',
@@ -300,7 +296,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // 4. Konfirmasi Kata Sandi
           AppTextField(
             label: 'Konfirmasi Kata Sandi',
             hint: 'Ulangi kata sandi',
@@ -338,7 +333,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // 5. Syarat & Ketentuan
           _buildTermsRow(),
           if (_termsError)
             Padding(
@@ -353,7 +347,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           const SizedBox(height: AppSpacing.lg),
 
-          // 6. Tombol Daftar Akun
           PrimaryButton(
             label: _isLoading ? 'Mendaftar...' : 'Daftar Akun',
             trailingIcon: _isLoading ? null : Icons.arrow_forward,

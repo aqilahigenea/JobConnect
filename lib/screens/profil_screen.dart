@@ -10,7 +10,6 @@ import '../data/user_session.dart';
 import '../models/preferensi.dart';
 import '../routes/app_routes.dart';
 
-/// Halaman Profil Mahasiswa & Pengaturan Preferensi Karir (Modul 3).
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
 
@@ -40,7 +39,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
   }
 
   Future<void> _bukaAturPreferensi() async {
-    // Jika belum ada preferensi, tampilkan halaman 'Preferensi Kosong' terlebih dahulu
+
     final routeTujuan = _preferensi == null || _preferensi!.isEmpty
         ? AppRoutes.preferensiKosong
         : AppRoutes.preferensiForm;
@@ -74,24 +73,23 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
 
     if (yakin != true || !mounted) return;
-    // Ambil Navigator sebelum ada await, agar tidak memakai context setelah async gap
+
     final navigator = Navigator.of(context);
 
-    // Hapus data lokal (SQLite) milik pengguna sebelumnya
     try {
       await DbHelper.db.clearAll();
     } catch (_) {}
-    // Hapus baris preferensi pengguna ini dari SQLite (sebelum sesi dihapus)
+
     try {
       await PreferensiRepository().clearCache();
     } catch (_) {}
     if (!mounted) return;
-    // Bersihkan data pengguna sebelumnya sebelum sesi dihapus
+
     LamaranRepository.clearCache();
     LowonganDilihatRepository().reset();
     NotifikasiRepository().reset();
     UserSession().logout();
-    // Kembali ke route login dan hapus riwayat navigasi sebelumnya.
+
     navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
@@ -178,7 +176,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  /// Kartu Informasi Profil Pengguna
   Widget _buildUserCard() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -237,7 +234,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  /// Kartu Preferensi Pekerjaan (FR-11, FR-12, FR-13, FR-14)
   Widget _buildPreferenceCard() {
     final hasPref = _preferensi != null && !_preferensi!.isEmpty;
 
@@ -306,7 +302,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
               ),
             ),
           ] else ...[
-            // Tampilan jika preferensi sudah tersimpan (FR-12 Read)
+
             Text(
               'Jenis Pekerjaan:',
               style: GoogleFonts.inter(

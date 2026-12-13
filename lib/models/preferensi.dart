@@ -1,4 +1,4 @@
-/// Model data untuk Preferensi Pengguna (Modul 3 FR-11 s/d FR-15).
+
 class Preferensi {
   final String userId;
   final String namaPengguna;

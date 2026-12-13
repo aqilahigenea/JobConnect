@@ -27,14 +27,14 @@ class AppRoutes {
   static const String home = '/home';
   static const String detail = '/detail';
   static const String catatanForm = '/catatan-form';
-  static const String lamaranForm = '/lamaran-form'; // FR-06
-  static const String lamaranSukses = '/lamaran-sukses'; // FR-06 (feedback)
-  static const String lamaranList = '/lamaran-list'; // FR-07
-  static const String lamaranDetail = '/lamaran-detail'; // FR-07
-  static const String lamaranEdit = '/lamaran-edit'; // FR-08
-  static const String profil = '/profil'; // Modul 3
-  static const String preferensiKosong = '/preferensi-kosong'; // Modul 3 (FR-11 UI)
-  static const String preferensiForm = '/preferensi-form'; // Modul 3 (FR-11 & FR-13)
+  static const String lamaranForm = '/lamaran-form';
+  static const String lamaranSukses = '/lamaran-sukses';
+  static const String lamaranList = '/lamaran-list';
+  static const String lamaranDetail = '/lamaran-detail';
+  static const String lamaranEdit = '/lamaran-edit';
+  static const String profil = '/profil';
+  static const String preferensiKosong = '/preferensi-kosong';
+  static const String preferensiForm = '/preferensi-form';
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -83,7 +83,7 @@ class AppRoutes {
             settings: settings,
           );
         }
-        return null; // data salah/kosong -> halaman 404
+        return null;
       case catatanForm:
         final formArgs = settings.arguments;
         if (formArgs is Job) {
@@ -111,7 +111,7 @@ class AppRoutes {
             },
           );
         }
-        return null; // data salah/kosong -> halaman 404
+        return null;
       case lamaranForm:
         final lamaranArgs = settings.arguments;
         if (lamaranArgs is Job) {
@@ -163,7 +163,7 @@ class AppRoutes {
           'Data lamaran tidak dikirim ke halaman edit.',
         );
       default:
-        return null; // route tidak terdaftar -> halaman 404
+        return null;
     }
   }
 

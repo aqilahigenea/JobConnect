@@ -167,9 +167,9 @@ void main() {
                   'geometry': {
                     'type': 'LineString',
                     'coordinates': [
-                      [100.4580, -0.9140], // agak bergeser dari origin
+                      [100.4580, -0.9140],
                       [100.4100, -0.9200],
-                      [100.3685, -0.9265], // agak bergeser dari destination
+                      [100.3685, -0.9265],
                     ],
                   },
                 }
@@ -268,7 +268,6 @@ void main() {
       expect(find.text('Posisi Anda'), findsOneWidget);
       expect(find.text('Perbarui Posisi Saat Ini'), findsOneWidget);
 
-      // Tidak ada rute polyline dan tidak ada pin tempat kerja / jarak rute
       expect(find.byType(PolylineLayer), findsNothing);
       expect(find.byIcon(Icons.location_on), findsNothing);
       expect(find.text('Jarak Garis Lurus'), findsNothing);
@@ -342,22 +341,18 @@ void main() {
       expect(find.text('Lokasi Tempat Kerja'), findsOneWidget);
       expect(find.byType(FlutterMap), findsOneWidget);
 
-      // Menampilkan rute PolylineLayer + kedua marker (user GPS & tempat kerja)
       expect(find.byType(PolylineLayer), findsOneWidget);
       expect(find.text('Posisi Anda'), findsOneWidget);
       expect(find.byIcon(Icons.location_on), findsOneWidget);
       expect(find.text('Klinik Sehat Bersama Padang'), findsWidgets);
 
-      // Menampilkan jarak garis lurus (FR-04) & estimasi rute
       expect(find.text('Jarak Garis Lurus'), findsOneWidget);
       expect(find.text('10.1 km'), findsOneWidget);
       expect(find.text('Estimasi Rute'), findsOneWidget);
       expect(find.text('12.8 km (± 16 mnt)'), findsOneWidget);
 
-      // Tombol rute Google Maps
       expect(find.text('Buka Rute di Google Maps'), findsOneWidget);
 
-      // Ketuk pin tempat kerja untuk toggle tooltip
       await tester.tap(find.byIcon(Icons.location_on).first);
       await tester.pumpAndSettle();
     });

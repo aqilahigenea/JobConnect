@@ -24,7 +24,6 @@ class LocationResult {
   bool get isSuccess => status == LocationStatus.success && position != null;
 }
 
-/// Service untuk mengambil posisi GPS pengguna saat ini secara aman.
 class LocationService {
   static final LocationService _instance = LocationService._internal();
   factory LocationService() => _instance;
@@ -32,7 +31,6 @@ class LocationService {
 
   Future<LocationResult> Function()? _testProvider;
 
-  /// Override provider lokasi untuk keperluan unit/widget testing.
   void setTestProvider(Future<LocationResult> Function()? provider) {
     _testProvider = provider;
   }

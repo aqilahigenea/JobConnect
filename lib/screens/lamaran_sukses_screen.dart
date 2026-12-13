@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/lamaran.dart';
 import '../routes/app_routes.dart';
 
-// ---------- Warna dari desain Figma "Status Lamaran Berhasil" ----------
 const _bg = Color(0xFFF9F9FF);
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF434655);
@@ -36,19 +35,11 @@ TextStyle _jakarta(double size, FontWeight w, Color c, {double? spacing}) =>
       letterSpacing: spacing,
     );
 
-/// FR-06 (Feedback): halaman "Lamaran Berhasil Dikirim".
-///
-/// Dibuka dari DetailScreen setelah form lamaran mengembalikan Lamaran.
-/// Data yang DITERIMA: objek Lamaran (lewat arguments).
-/// Data yang DIKEMBALIKAN: bool? lewat Navigator.pop
-///   true = pengguna menekan "Lihat Status Lamaran" -> DetailScreen membuka
-///          halaman detail lamaran; null = kembali biasa.
 class LamaranSuksesScreen extends StatelessWidget {
   final Lamaran lamaran;
 
   const LamaranSuksesScreen({super.key, required this.lamaran});
 
-  // Label dan ikon tahapan di timeline kecil
   static const _stepLabels = ['Terkirim', 'Diproses', 'Wawancara', 'Hasil'];
   static const _stepIcons = [
     Icons.check,
@@ -71,7 +62,7 @@ class LamaranSuksesScreen extends StatelessWidget {
       backgroundColor: _bg,
       body: Stack(
         children: [
-          // Cahaya dekoratif di belakang badge
+
           Positioned(
             top: -40,
             left: 0,
@@ -146,7 +137,6 @@ class LamaranSuksesScreen extends StatelessWidget {
     );
   }
 
-  // ---------- Badge centang dengan lingkaran berlapis ----------
   Widget _buildBadge() {
     return SizedBox(
       width: 112,
@@ -220,7 +210,6 @@ class LamaranSuksesScreen extends StatelessWidget {
     );
   }
 
-  // ---------- Kartu ringkasan lamaran (struk) ----------
   Widget _buildReceipt(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -243,7 +232,7 @@ class LamaranSuksesScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Garis gradien di atas kartu
+
           Container(
             height: 6,
             decoration: const BoxDecoration(
@@ -251,7 +240,6 @@ class LamaranSuksesScreen extends StatelessWidget {
             ),
           ),
 
-          // Baris header: ID lamaran + tombol Salin
           Container(
             color: const Color(0x99F0F3FF),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -304,7 +292,6 @@ class LamaranSuksesScreen extends StatelessWidget {
             ),
           ),
 
-          // Lowongan + perusahaan
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Row(
@@ -368,7 +355,7 @@ class LamaranSuksesScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               children: [
-                // Detail: tanggal + lokasi
+
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(8),
@@ -388,7 +375,6 @@ class LamaranSuksesScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
 
-                // Status saat ini
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(8),
@@ -424,7 +410,6 @@ class LamaranSuksesScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // Timeline kecil
                 _buildTimeline(),
               ],
             ),
@@ -453,7 +438,6 @@ class LamaranSuksesScreen extends StatelessWidget {
     );
   }
 
-  // ---------- Timeline: Terkirim -> Diproses -> Wawancara -> Hasil ----------
   Widget _buildTimeline() {
     final children = <Widget>[];
     for (var i = 0; i < _stepLabels.length; i++) {
@@ -464,7 +448,7 @@ class LamaranSuksesScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 11, 4, 0),
               child: Container(
                 height: 2,
-                // garis pertama sudah dilewati (biru), sisanya abu-abu
+
                 color: i == 1 ? const Color(0x66004AC6) : _line,
               ),
             ),
@@ -480,8 +464,8 @@ class LamaranSuksesScreen extends StatelessWidget {
   }
 
   Widget _buildStepNode(int i) {
-    final done = i == 0; // Terkirim: selesai
-    final active = i == 1; // Diproses: tahap saat ini
+    final done = i == 0;
+    final active = i == 1;
     final circleColor = done ? _teal : (active ? _blue : _pendingBg);
     final iconColor = (done || active) ? Colors.white : _hint;
     final labelColor = done ? _teal : (active ? _blue : _hint);
@@ -514,7 +498,6 @@ class LamaranSuksesScreen extends StatelessWidget {
     );
   }
 
-  // ---------- Kotak "Langkah Selanjutnya" ----------
   Widget _buildTips() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -566,7 +549,6 @@ class LamaranSuksesScreen extends StatelessWidget {
     );
   }
 
-  // ---------- Tombol aksi ----------
   Widget _buildButtons(BuildContext context) {
     return Column(
       children: [
@@ -574,8 +556,7 @@ class LamaranSuksesScreen extends StatelessWidget {
           width: double.infinity,
           height: 48,
           child: FilledButton.icon(
-            // tutup halaman ini sambil mengirim sinyal `true` ke DetailScreen,
-            // yang kemudian membuka halaman detail lamaran (LamaranDetailScreen)
+
             onPressed: () => Navigator.pop<bool>(context, true),
             style: FilledButton.styleFrom(
               backgroundColor: _blue,
@@ -596,7 +577,7 @@ class LamaranSuksesScreen extends StatelessWidget {
           width: double.infinity,
           height: 48,
           child: FilledButton.icon(
-            // kembali ke Home (daftar lowongan)
+
             onPressed: () =>
                 Navigator.popUntil(context, ModalRoute.withName(AppRoutes.home)),
             style: FilledButton.styleFrom(

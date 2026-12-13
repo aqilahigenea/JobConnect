@@ -12,7 +12,6 @@ import '../utils/validators.dart';
 import '../widgets/state_views.dart';
 import '../widgets/status_badge.dart';
 
-// ---------- Warna & gaya dari desain Figma "Ubah Lamaran" ----------
 const _red = Color(0xFFBA1A1A);
 const _teal = Color(0xFF006058);
 const _noticeIcon = Color(0xFF4069F2);
@@ -35,12 +34,6 @@ TextStyle _inter(double size, FontWeight w, Color c,
       height: height == null ? null : height / size,
     );
 
-/// FR-08 (Update): ubah data lamaran.
-/// DATA MASUK : objek [Lamaran] lewat `arguments`.
-/// DATA KELUAR: objek [Lamaran] BARU hasil edit lewat Navigator.pop,
-///              atau null jika pengguna keluar tanpa menyimpan.
-/// Status "Diproses"  -> form bisa diedit.
-/// Status lain        -> tampilan read-only (data terkunci).
 class LamaranEditScreen extends StatefulWidget {
   final Lamaran lamaran;
   const LamaranEditScreen({super.key, required this.lamaran});
@@ -59,14 +52,13 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
   late final TextEditingController _pesanController;
   final _repository = LamaranRepository();
 
-  // ---------- STATE ----------
-  late CvDocument _cv; // CV wajib: selalu ada, bisa diganti
-  CvDocument? _extra; // dokumen tambahan: opsional
+  late CvDocument _cv;
+  CvDocument? _extra;
   String? _cvError;
   String? _extraError;
   bool _isSubmitting = false;
   String? _errorMessage;
-  bool _simulateError = false; // khusus demo: paksa penyimpanan gagal
+  bool _simulateError = false;
 
   bool get _readOnly => !widget.lamaran.bisaDiubah;
 
@@ -74,14 +66,14 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
   void initState() {
     super.initState();
     final l = widget.lamaran;
-    // FORM TERISI DATA LAMA: controller diberi nilai awal dari lamaran
+
     _namaController = TextEditingController(text: l.namaPelamar);
     _emailController = TextEditingController(text: l.email);
     _hpController = TextEditingController(text: l.noHp);
     _pesanController = TextEditingController(text: l.pesan);
     _cv = l.cv;
     _extra = l.dokumenTambahan;
-    // setiap ketikan -> rebuild, supaya tombol Simpan & penghitung ikut berubah
+
     for (final c in [
       _namaController,
       _emailController,
@@ -103,9 +95,8 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
 
   void _onChanged() => setState(() {});
 
-  // ---------- Deteksi perubahan (dirty) ----------
   static bool _sameDoc(CvDocument? a, CvDocument? b) {
-    if (a == null || b == null) return a == b; // null == null -> true
+    if (a == null || b == null) return a == b;
     return a.name == b.name && a.sizeInBytes == b.sizeInBytes;
   }
 
@@ -125,12 +116,11 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // ---------- Pilih / ganti / hapus berkas ----------
   Future<void> _pickCv() async {
     if (_isSubmitting) return;
     try {
       final doc = await CvPicker.pickCv();
-      if (!mounted || doc == null) return; // null = user batal
+      if (!mounted || doc == null) return;
       setState(() {
         _cv = doc;
         _cvError = LamaranValidators.cv(doc);
@@ -164,11 +154,9 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
     });
   }
 
-  // ---------- EVENT: tombol "Simpan Perubahan" ----------
   Future<void> _simpan() async {
-    FocusScope.of(context).unfocus(); // tutup keyboard
+    FocusScope.of(context).unfocus();
 
-    // VALIDATION: aturan SAMA dengan form pengajuan (FR-06)
     final formValid = _formKey.currentState?.validate() ?? false;
     final cvError = LamaranValidators.cv(_cv);
     final extraError = LamaranValidators.dokumenTambahan(_extra);
@@ -181,7 +169,6 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
       return;
     }
 
-    // STATE: masuk ke loading
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -199,11 +186,11 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
         simulateError: _simulateError,
       );
       if (!mounted) return;
-      // NAVIGATION/RESULT: tutup layar sambil MENGEMBALIKAN Lamaran yang baru
+
       Navigator.pop<Lamaran>(context, hasil);
     } on LamaranException catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = e.message); // aturan bisnis dilanggar
+      setState(() => _errorMessage = e.message);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -214,7 +201,6 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
     }
   }
 
-  // ---------- Keluar tanpa menyimpan ----------
   Future<bool> _confirmDiscard() async {
     final result = await showDialog<bool>(
       context: context,
@@ -237,15 +223,14 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
   }
 
   Future<void> _batal() async {
-    if (_isSubmitting) return; // jangan keluar saat proses berjalan
+    if (_isSubmitting) return;
     if (!_readOnly && _isDirty) {
       final buang = await _confirmDiscard();
       if (!buang || !mounted) return;
     }
-    Navigator.pop<Lamaran>(context); // hasil null = tidak ada perubahan
+    Navigator.pop<Lamaran>(context);
   }
 
-  // ====================== BUILD ======================
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -318,7 +303,6 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
     );
   }
 
-  // ====================== MODE EDIT (status Diproses) ======================
   Widget _buildEditBody() {
     final l = widget.lamaran;
     return Form(
@@ -330,7 +314,7 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
             ErrorBanner(message: _errorMessage!),
             const SizedBox(height: 16),
           ],
-          // banner informasi
+
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -648,7 +632,6 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
     );
   }
 
-  // bilah bawah: tombol Simpan aktif hanya jika ada perubahan
   Widget _buildEditBar() {
     final dirty = _isDirty;
     return Container(
@@ -689,7 +672,7 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
                 width: double.infinity,
                 height: 48,
                 child: FilledButton.icon(
-                  // null = tombol nonaktif (abu-abu) saat belum ada perubahan
+
                   onPressed: dirty && !_isSubmitting ? _simpan : null,
                   icon: _isSubmitting
                       ? const SizedBox(
@@ -733,14 +716,13 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
     );
   }
 
-  // ====================== MODE READ-ONLY (Diterima / Ditolak) ======================
   Widget _buildReadOnlyBody() {
     final l = widget.lamaran;
     final diterima = l.status == LamaranStatus.diterima;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        // banner kuning: kenapa data dikunci
+
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -947,7 +929,6 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
     );
   }
 
-  // ====================== PEMBANTU ======================
   InputDecoration _decoration({String? hint}) {
     OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -1008,7 +989,6 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
   }
 }
 
-// ====================== WIDGET PEMBANTU ======================
 class _Card extends StatelessWidget {
   final Widget child;
   const _Card({required this.child});
@@ -1129,7 +1109,6 @@ class _LockedField extends StatelessWidget {
   }
 }
 
-/// Kartu satu berkas dengan deretan tombol aksi di kanan.
 class _FileItem extends StatelessWidget {
   final CvDocument doc;
   final Color iconColor;

@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
 
-/// Exception untuk kegagalan komunikasi dengan JobConnect REST API.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -15,7 +14,6 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Service klien HTTP untuk JobConnect API (https://jobconnect-api-omega.vercel.app/).
 class ApiService {
   static const String baseUrl = 'https://jobconnect-api-omega.vercel.app';  static const Duration _timeout = Duration(seconds: 15);
   static final ApiService _instance = ApiService._internal();
@@ -24,7 +22,6 @@ class ApiService {
 
   http.Client _client = http.Client();
 
-  /// Override client untuk keperluan unit/widget testing.
   void setClient(http.Client client) {
     _client = client;
   }
@@ -139,10 +136,6 @@ class ApiService {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Modul 2 – Lamaran (FR-06 s/d FR-09)
-  // ---------------------------------------------------------------------------
-
   Map<String, String> _authHeaders(String token) => {
         'Accept': 'application/json',
         'Authorization': 'Bearer $token',
@@ -157,8 +150,6 @@ class ApiService {
     );
   }
 
-  /// Satu pintu untuk semua request ke API. Jika [files] diisi, request
-  /// dikirim sebagai multipart/form-data; selain itu sebagai request biasa.
     Future<Map<String, dynamic>> _request(
     String method,
     String path, {
@@ -193,7 +184,7 @@ class ApiService {
     } on ApiException {
       rethrow;
     } on TimeoutException {
-      // Server lambat, bukan offline. Data mungkin sudah tersimpan di server.
+
       throw const ApiException(
         'Server terlalu lama merespons. Silakan coba lagi.',
         statusCode: 408,
@@ -221,7 +212,6 @@ class ApiService {
     }
   }
 
-  /// POST /applications – kirim lamaran baru beserta CV (dan dokumen tambahan).
   Future<Map<String, dynamic>> submitApplication({
     required String token,
     required String jobId,
@@ -253,7 +243,6 @@ class ApiService {
     );
   }
 
-  /// GET /applications – daftar lamaran milik pengguna (terbaru dulu).
   Future<List<Map<String, dynamic>>> getApplications(String token) async {
     final data = await _request('GET', '/applications', token: token);
     final raw = data['applications'];
@@ -263,7 +252,6 @@ class ApiService {
     return const [];
   }
 
-  /// PUT /applications/:id – ubah data pelamar dan/atau berkas (status masih diproses).
   Future<Map<String, dynamic>> updateApplication({
     required String token,
     required String id,
@@ -296,7 +284,6 @@ class ApiService {
     );
   }
 
-  /// DELETE /applications/:id – batalkan lamaran (status masih diproses).
   Future<Map<String, dynamic>> deleteApplication({
     required String token,
     required String id,
@@ -304,12 +291,6 @@ class ApiService {
     return _request('DELETE', '/applications/$id', token: token);
   }
 
-  // ---------------------------------------------------------------------------
-  // Modul 1 – Notifikasi (FR-05, FR-10, FR-15)
-  // ---------------------------------------------------------------------------
-
-  /// POST /notifications/sync – server mengecek deadline, status lamaran, dan
-  /// lowongan baru, lalu membuat notifikasi yang belum pernah dibuat.
   Future<Map<String, dynamic>> syncNotifications(String token, {DateTime? since}) {
     final query = since == null
         ? ''
@@ -317,32 +298,23 @@ class ApiService {
     return _request('POST', '/notifications/sync$query', token: token);
   }
 
-  /// GET /notifications – seluruh riwayat notifikasi pengguna (terbaru dulu).
   Future<List<Map<String, dynamic>>> getNotifications(String token) async {
     final data = await _request('GET', '/notifications', token: token);
     return _listOf(data, 'notifications');
   }
 
-  /// PATCH /notifications/:id/read – tandai notifikasi sudah dibaca.
   Future<void> markNotificationRead(String token, String id) async {
     await _request('PATCH', '/notifications/$id/read', token: token);
   }
 
-  // ---------------------------------------------------------------------------
-  // Modul 3 – Preferensi (FR-11 s/d FR-14) dan kategori
-  // ---------------------------------------------------------------------------
-
-  /// GET /categories -> { job_types: [{id, nama}], fields: [{id, nama}] }
   Future<Map<String, dynamic>> getCategories(String token) {
     return _request('GET', '/categories', token: token);
   }
 
-  /// GET /preferences -> { preferences }. Status 404 berarti belum diatur.
   Future<Map<String, dynamic>> getPreferences(String token) {
     return _request('GET', '/preferences', token: token);
   }
 
-  /// POST /preferences – simpan preferensi awal (FR-11).
   Future<Map<String, dynamic>> createPreferences(
     String token, {
     required List<int> jobTypeIds,
@@ -356,7 +328,6 @@ class ApiService {
     );
   }
 
-  /// PUT /preferences – ganti isi preferensi (FR-13).
   Future<Map<String, dynamic>> updatePreferences(
     String token, {
     required List<int> jobTypeIds,
@@ -370,7 +341,6 @@ class ApiService {
     );
   }
 
-  /// DELETE /preferences – reset preferensi (FR-14).
   Future<Map<String, dynamic>> deletePreferences(String token) {
     return _request('DELETE', '/preferences', token: token);
   }

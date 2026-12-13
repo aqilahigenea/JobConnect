@@ -3,7 +3,6 @@ import '../services/api_service.dart';
 import 'db_helper.dart';
 import 'user_session.dart';
 
-/// Sumber data lowongan dari JobConnect API (dengan fallback data dummy untuk mode offline/test).
 class JobRepository {
   static final List<Job> _cachedApiJobs = [];
   List<Job> get cachedJobs => List.unmodifiable(_cachedApiJobs);
@@ -261,7 +260,6 @@ class JobRepository {
     ),
   ];
 
-  /// simulateError: true -> sengaja gagal untuk menguji error state.
   Future<List<Job>> fetchJobs({bool simulateError = false}) async {
     if (simulateError) {
       await Future.delayed(const Duration(seconds: 2));
@@ -277,10 +275,10 @@ class JobRepository {
           ..clear()
           ..addAll(jobs);
         lastLoadFromCache = false;
-        await _simpanCache(jobs); // NFR-06: simpan ke SQLite untuk mode offline
+        await _simpanCache(jobs);
         return jobs;
       } on ApiException catch (e) {
-        // Server menolak (mis. 401): jangan tampilkan cache, teruskan error.
+
         if (e.statusCode != null) rethrow;
         final cached = await _bacaCache();
         if (cached == null) rethrow;
@@ -296,21 +294,16 @@ class JobRepository {
     return _jobs;
   }
 
-  // ---- NFR-06: cache offline daftar lowongan ----
-
-  /// true jika daftar lowongan terakhir berasal dari cache (perangkat offline).
   static bool lastLoadFromCache = false;
 
-  /// Simpan daftar lowongan ke SQLite (tabel `jobs`).
   Future<void> _simpanCache(List<Job> jobs) async {
     try {
       await DbHelper.db.replaceJobs(jobs);
     } catch (_) {
-      // Gagal menyimpan cache tidak boleh menggagalkan pemuatan data.
+
     }
   }
 
-  /// Baca daftar lowongan dari SQLite; null jika kosong atau gagal dibaca.
   Future<List<Job>?> _bacaCache() async {
     try {
       final jobs = await DbHelper.db.getJobs();
@@ -320,7 +313,6 @@ class JobRepository {
     }
   }
 
-  /// Ambil detail lowongan lengkap dari API (deskripsi, syarat, kontak, koordinat).
   Future<Job?> fetchJobDetail(String id) async {
     final token = UserSession().token;
     if (token != null && token.isNotEmpty) {
@@ -337,7 +329,6 @@ class JobRepository {
     return findById(id);
   }
 
-  /// FR-05: Ambil detail lowongan berdasarkan ID (digunakan saat notifikasi diketuk).
   Job? findById(String id) {
     for (final j in _cachedApiJobs) {
       if (j.id == id) return j;
@@ -348,12 +339,11 @@ class JobRepository {
     return null;
   }
 
-  /// FR-01: Telusuri lowongan berdasarkan kata kunci pencarian dan filter jenis.
   List<Job> filterJobs({
     required List<Job> source,
     String query = '',
     String typeFilter = 'Semua',
-    String fieldFilter = 'Semua', // FR-02: filter bidang
+    String fieldFilter = 'Semua',
   }) {
     final q = query.trim().toLowerCase();
     final filterLower = typeFilter.toLowerCase();

@@ -1,6 +1,5 @@
 import 'cv_document.dart';
 
-/// Status lamaran sesuai PRD: diproses / diterima / ditolak.
 enum LamaranStatus {
   diproses('Diproses'),
   diterima('Diterima'),
@@ -10,27 +9,22 @@ enum LamaranStatus {
   const LamaranStatus(this.label);
 }
 
-/// Model data lamaran (entity "Lamaran" di PRD bagian 2.5):
-/// data pelamar, lowongan yang dilamar, dokumen/CV, status, tanggal pengajuan.
 class Lamaran {
   final String id;
 
-  // lowongan yang dilamar
   final String jobId;
   final String jobTitle;
   final String company;
-  final String jobType; // Magang / Paruh Waktu / Freelance
+  final String jobType;
   final String jobLocation;
 
-  // data pelamar
   final String namaPelamar;
   final String email;
   final String noHp;
-  final String pesan; // pesan untuk recruiter (opsional, boleh kosong)
+  final String pesan;
 
-  // dokumen + status + tanggal
   final CvDocument cv;
-  final CvDocument? dokumenTambahan; // opsional
+  final CvDocument? dokumenTambahan;
   final LamaranStatus status;
   final DateTime tanggalPengajuan;
 
@@ -51,8 +45,6 @@ class Lamaran {
     required this.tanggalPengajuan,
   });
 
-  /// Object -> Map untuk disimpan ke SQLite (isi berkas [CvDocument.bytes]
-  /// tidak disimpan, hanya nama dan ukuran).
   Map<String, dynamic> toMap() => {
         'id': id,
         'job_id': jobId,
@@ -72,7 +64,6 @@ class Lamaran {
         'tanggal_pengajuan': tanggalPengajuan.millisecondsSinceEpoch,
       };
 
-  /// Map (baris SQLite) -> Object.
   factory Lamaran.fromMap(Map<String, dynamic> m) {
     final dokName = m['dok_name'] as String?;
     return Lamaran(
@@ -105,8 +96,6 @@ class Lamaran {
     );
   }
 
-  /// Aturan bisnis PRD (FR-08 & FR-09): lamaran hanya boleh diedit atau
-  /// dibatalkan selama statusnya masih "diproses".
   bool get bisaDiubah => status == LamaranStatus.diproses;
 
   static const _bulan = [
@@ -114,7 +103,6 @@ class Lamaran {
     'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
   ];
 
-  /// 5 Okt 2026
   String get tanggalLabel {
     final t = tanggalPengajuan;
     return '${t.day} ${_bulan[t.month - 1]} ${t.year}';

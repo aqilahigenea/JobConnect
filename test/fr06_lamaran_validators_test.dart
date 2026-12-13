@@ -24,8 +24,8 @@ void main() {
 
     test('No. HP menolak format yang salah atau kosong', () {
       expect(LamaranValidators.noHp(''), isNotNull);
-      expect(LamaranValidators.noHp('0212345678'), isNotNull); // bukan 08
-      expect(LamaranValidators.noHp('08123'), isNotNull); // terlalu pendek
+      expect(LamaranValidators.noHp('0212345678'), isNotNull);
+      expect(LamaranValidators.noHp('08123'), isNotNull);
       expect(LamaranValidators.noHp('08abc'), isNotNull);
     });
   });

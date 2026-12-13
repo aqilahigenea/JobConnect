@@ -101,13 +101,11 @@ void main() {
         );
         NotifikasiPoller().stop();
 
-        // Tambahkan notifikasi demo lokal (NTF-SIM-)
         repo.simulasiPengingatBatasAkhir(
           userId: UserSession().currentUserId,
           job: _makeJob(id: 'sim-1'),
         );
 
-        // 1. Pemuatan pertama (_initialLoadDone = false): tidak ada showPush sama sekali
         await repo.sinkronkan(force: true);
         expect(pushCalls, isEmpty);
         expect(
@@ -117,11 +115,9 @@ void main() {
           isTrue,
         );
 
-        // 2. Sinkronisasi kedua dengan data yang sama: tidak ada showPush
         await repo.sinkronkan(force: true);
         expect(pushCalls, isEmpty);
 
-        // 3. Tambah 1 notifikasi status_lamaran baru + 1 pengingat_deadline baru
         serverRows = [
           ...serverRows,
           {
@@ -145,16 +141,14 @@ void main() {
         ];
 
         await repo.sinkronkan(force: true);
-        // Hanya lowongan_baru (id=2) yang memicu showPush; pengingat_deadline tidak
+
         expect(pushCalls, hasLength(1));
         expect(pushCalls.first['title'], 'Lowongan Baru Cocok');
         expect(pushCalls.first['jobId'], 'job-2');
 
-        // 4. Sinkronisasi berikutnya dengan daftar sama: tidak memicu showPush lagi
         await repo.sinkronkan(force: true);
         expect(pushCalls, hasLength(1));
 
-        // 5. NTF-SIM- tetap dipertahankan setelah sinkronisasi
         expect(
           repo
               .getNotifikasi(UserSession().currentUserId)
@@ -234,7 +228,6 @@ void main() {
           jobId: job.id,
         );
 
-        // Pemanggilan pertama -> memicu tepat 1 pengingat
         repo.periksaPengingatBatasAkhir(
           userId: 'user-c',
           semuaLowongan: [job],
@@ -242,7 +235,6 @@ void main() {
         );
         expect(shownCount, 1);
 
-        // Pemanggilan kedua -> tidak memicu pengingat kedua
         repo.periksaPengingatBatasAkhir(
           userId: 'user-c',
           semuaLowongan: [job],
@@ -278,11 +270,9 @@ void main() {
       poller.start();
       expect(poller.isActive, isTrue);
 
-      // Panggil start kedua kalinya
       poller.start();
       expect(poller.isActive, isTrue);
 
-      // Satu kali stop harus menghentikan timer sepenuhnya
       poller.stop();
       expect(poller.isActive, isFalse);
     });

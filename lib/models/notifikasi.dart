@@ -1,18 +1,13 @@
-/// Jenis notifikasi dalam sistem JobConnect sesuai PRD.
+
 enum JenisNotifikasi {
-  /// FR-05: Pengingat batas akhir lowongan yang pernah dilihat (< 24 jam)
+
   pengingatBatasAkhir,
 
-  /// FR-10: Perubahan status lamaran (diproses/diterima/ditolak)
   statusLamaran,
 
-  /// FR-15: Lowongan baru yang sesuai preferensi pengguna
   lowonganPreferensi,
 }
 
-/// Model entitas Notifikasi sesuai PRD Bagian 2.5.
-/// Berfungsi mencatat notifikasi yang telah dikirim agar tidak terkirim ganda,
-/// serta menentukan halaman tujuan saat notifikasi diketuk.
 class NotifikasiItem {
   final String id;
   final String userId;
@@ -20,9 +15,9 @@ class NotifikasiItem {
   final String judul;
   final String pesan;
   final DateTime waktu;
-  final String idTujuan; // ID lowongan atau ID lamaran
+  final String idTujuan;
   final bool isRead;
-  final String? extraData; // Info tambahan seperti nama perusahaan
+  final String? extraData;
 
   const NotifikasiItem({
     required this.id,

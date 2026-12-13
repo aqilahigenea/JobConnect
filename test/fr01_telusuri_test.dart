@@ -86,13 +86,10 @@ void main() {
         ),
       );
 
-      // Loading state
       expect(find.text('Memuat lowongan...'), findsOneWidget);
 
-      // Selesaikan delay 2 detik dari repository dummy
       await tester.pump(const Duration(seconds: 3));
 
-      // Verifikasi komponen pencarian & telusuri tampil
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Cari lowongan kerja...'), findsOneWidget);
       expect(find.text('Semua'), findsOneWidget);
@@ -118,25 +115,20 @@ void main() {
 
       await tester.pump(const Duration(seconds: 3));
 
-      // Sebelum pencarian: ada lowongan terbaru & sesuai preferensi
       expect(find.text('Lowongan Terbaru'), findsOneWidget);
 
-      // Ketik 'barista'
       await tester.enterText(find.byType(TextField), 'barista');
       await tester.pump();
 
-      // Menampilkan header Hasil Telusuri
       expect(find.text('Hasil Telusuri'), findsOneWidget);
       expect(find.text('Barista Paruh Waktu'), findsOneWidget);
       expect(find.text('1 Ditemukan'), findsOneWidget);
 
-      // Hapus pencarian via ikon silang
       final clearButton = find.byTooltip('Hapus pencarian');
       expect(clearButton, findsOneWidget);
       await tester.tap(clearButton);
       await tester.pump();
 
-      // Kembali ke tampilan normal
       expect(find.text('Lowongan Terbaru'), findsOneWidget);
       expect(find.text('Sesuai Preferensi'), findsOneWidget);
     });
@@ -158,18 +150,15 @@ void main() {
 
       await tester.pump(const Duration(seconds: 3));
 
-      // Ketik kata kunci yang tidak ada
       await tester.enterText(find.byType(TextField), 'pilot pesawat');
       await tester.pump();
 
       expect(find.text('Tidak ada lowongan ditemukan'), findsOneWidget);
       expect(find.text('Reset Pencarian'), findsOneWidget);
 
-      // Tekan tombol Reset Pencarian
       await tester.tap(find.text('Reset Pencarian'));
       await tester.pump();
 
-      // Kembali ke tampilan normal
       expect(find.text('Lowongan Terbaru'), findsOneWidget);
     });
   });

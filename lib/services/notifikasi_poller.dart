@@ -4,10 +4,6 @@ import '../data/job_repository.dart';
 import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 
-/// Poller notifikasi tingkat aplikasi (NFR-05).
-///
-/// Menjalankan [Timer.periodic] setiap 30 detik selama pengguna terautentikasi
-/// sehingga notifikasi tetap diproses meskipun pengguna berpindah dari Home.
 class NotifikasiPoller {
   NotifikasiPoller._internal({
     NotifikasiRepository? notifikasiRepository,
@@ -18,7 +14,6 @@ class NotifikasiPoller {
   factory NotifikasiPoller() => _instance;
   static final NotifikasiPoller _instance = NotifikasiPoller._internal();
 
-  /// Konstruktor terpisah untuk keperluan unit test.
   NotifikasiPoller.forTest({
     NotifikasiRepository? notifikasiRepository,
     JobRepository? jobRepository,
@@ -33,7 +28,6 @@ class NotifikasiPoller {
 
   bool get isActive => _timer?.isActive ?? false;
 
-  /// Mulai polling berkala. Jika sudah aktif, tidak membuat timer kedua.
   void start() {
     if (isActive) return;
     _timer = Timer.periodic(interval, (_) {
@@ -41,13 +35,11 @@ class NotifikasiPoller {
     });
   }
 
-  /// Hentikan polling berkala (dipanggil saat logout).
   void stop() {
     _timer?.cancel();
     _timer = null;
   }
 
-  /// Jalankan satu siklus sinkronisasi & pemeriksaan batas akhir.
   Future<void> pollNow({bool force = false}) async {
     final session = UserSession();
     if (!session.isApiAuthenticated) return;

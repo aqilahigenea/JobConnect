@@ -3,7 +3,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../models/job.dart';
 
-/// Service notifikasi lokal sistem HP (Android/iOS notification tray) untuk FR-05.
 class LocalNotificationService {
   static final LocalNotificationService _instance =
       LocalNotificationService._internal();
@@ -25,14 +24,12 @@ class LocalNotificationService {
   Future<void> Function(int id, String title, String body, String? jobId)?
       _testShowPushHandler;
 
-  /// Hook khusus untuk pengujian otomatis tanpa plugin native.
   void setTestShowHandler(
     Future<void> Function(Job job, String title, String body)? handler,
   ) {
     _testShowHandler = handler;
   }
 
-  /// Hook khusus untuk pengujian otomatis [showPush] tanpa plugin native.
   void setTestShowPushHandler(
     Future<void> Function(int id, String title, String body, String? jobId)?
         handler,
@@ -40,7 +37,6 @@ class LocalNotificationService {
     _testShowPushHandler = handler;
   }
 
-  /// Ambil objek Job yang tersimpan saat notifikasi dibuat.
   Job? getCachedJob(String jobId) => _notifiedJobs[jobId];
 
   Future<void> initialize({
@@ -98,7 +94,7 @@ class LocalNotificationService {
 
       _initialized = true;
     } catch (_) {
-      // Abaikan jika platform tidak mendukung / dalam environment widget test
+
     }
   }
 
@@ -112,11 +108,10 @@ class LocalNotificationService {
             ?.requestNotificationsPermission();
       }
     } catch (_) {
-      // Abaikan saat test
+
     }
   }
 
-  /// Tampilkan notifikasi pengingat batas akhir lowongan di notification tray HP.
   Future<void> showDeadlineNotification({
     required Job job,
     required String title,
@@ -161,7 +156,7 @@ class LocalNotificationService {
         payload: job.id,
       );
     } catch (e) {
-      // Tetap aman jika dijalankan di widget test tanpa channel native
+
       debugPrint('FR-05 gagal menampilkan pop-up: $e');
     }
 

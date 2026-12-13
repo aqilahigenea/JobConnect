@@ -19,7 +19,6 @@ class RouteResult {
   });
 }
 
-/// Service perhitungan jarak garis lurus (FR-04) dan pengambilan rute jalan via OSRM.
 class RouteService {
   static final RouteService _instance = RouteService._internal();
   factory RouteService() => _instance;
@@ -38,7 +37,6 @@ class RouteService {
     _testProvider = provider;
   }
 
-  /// FR-04: Perkiraan jarak garis lurus (Haversine) dalam meter.
   static double calculateStraightLineMeters(LatLng origin, LatLng destination) {
     return const Distance().as(LengthUnit.Meter, origin, destination);
   }
@@ -59,8 +57,6 @@ class RouteService {
     return mins == 0 ? '$hours jam' : '$hours jam $mins mnt';
   }
 
-  /// Mengambil rute jalan dari lokasi pengguna (origin) ke lokasi tempat kerja (destination).
-  /// Jika OSRM gagal/offline, fallback ke garis lurus [origin, destination].
   Future<RouteResult> fetchRoute({
     required LatLng origin,
     required LatLng destination,
@@ -101,7 +97,7 @@ class RouteService {
                 .toList();
 
             if (points.length >= 2) {
-              // Pastikan garis rute berawal tepat di posisi pengguna dan berakhir tepat di koordinat tempat kerja
+
               if (calculateStraightLineMeters(origin, points.first) > 1.0) {
                 points.insert(0, origin);
               }
@@ -124,7 +120,7 @@ class RouteService {
         }
       }
     } catch (_) {
-      // Fallback ke garis lurus di bawah
+
     }
 
     return RouteResult(

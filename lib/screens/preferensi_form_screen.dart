@@ -5,7 +5,6 @@ import '../data/preferensi_repository.dart';
 import '../data/user_session.dart';
 import '../models/preferensi.dart';
 
-/// Halaman Pengaturan Preferensi Pekerjaan — sesuai Screenshot 3 & 4 (FR-11 & FR-13).
 class PreferensiFormScreen extends StatefulWidget {
   const PreferensiFormScreen({super.key});
 
@@ -16,7 +15,6 @@ class PreferensiFormScreen extends StatefulWidget {
 class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
   final _repository = PreferensiRepository();
 
-  // Data jenis pekerjaan dengan badge & deskripsi sesuai desain UI
   static const _jobTypeOptions = [
     (
       title: 'Magang (Internship)',
@@ -35,7 +33,6 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
     ),
   ];
 
-  // 9 opsi bidang minat sesuai Screenshot 3 & 4
   static const _bidangOptions = [
     'IT & Software Development',
     'UI/UX & Desain Grafis',
@@ -231,7 +228,6 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
     );
   }
 
-  /// Banner Biru Rekomendasi Terarah
   Widget _buildInfoBanner() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -287,7 +283,6 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
     );
   }
 
-  /// Bagian Jenis Pekerjaan (Checkboxes)
   Widget _buildJobTypeSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +369,7 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Checkbox Kustom
+
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Container(
@@ -450,7 +445,6 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
     );
   }
 
-  /// Bagian Bidang yang Diminati (Chips)
   Widget _buildInterestsSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -548,7 +542,6 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
     );
   }
 
-  /// Tombol Simpan Preferensi di Bagian Bawah
   Widget _buildBottomBar() {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),

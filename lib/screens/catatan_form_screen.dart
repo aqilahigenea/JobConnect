@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../models/job.dart';
 import '../utils/validators.dart';
 
-// Warna dari desain Figma
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF434655);
 const _hint = Color(0xFF737686);
@@ -51,7 +50,7 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
       TextEditingController(text: 'https://behance.net/aqilarahmania');
   final _catatanController = TextEditingController();
 
-  bool _cvTerlampir = true; // simulasi berkas CV
+  bool _cvTerlampir = true;
 
   @override
   void dispose() {
@@ -66,7 +65,7 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
 
   String? _validateLink(String? value) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return null; // opsional
+    if (text.isEmpty) return null;
     final uri = Uri.tryParse(text);
     final ok = uri != null &&
         (uri.scheme == 'http' || uri.scheme == 'https') &&
@@ -87,7 +86,7 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
       _snack('Lampirkan CV terlebih dahulu');
       return;
     }
-    // Tutup form sambil MEMBAWA teks catatan ke layar Detail
+
     Navigator.pop(context, _catatanController.text.trim());
   }
 
@@ -98,7 +97,7 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
       body: LayoutBuilder(
         builder: (context, c) => Stack(
           children: [
-            // ketuk area gelap = tutup form (tanpa mengirim apa pun)
+
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -133,7 +132,7 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // drag handle
+
             Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 4),
               child: Container(
@@ -174,7 +173,6 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     );
   }
 
-  // ---------- Header ----------
   Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -242,7 +240,6 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     );
   }
 
-  // ---------- Tips ----------
   Widget _buildTips() {
     return Container(
       padding: const EdgeInsets.all(8),
@@ -271,7 +268,6 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     );
   }
 
-  // ---------- Profil pelamar ----------
   Widget _buildProfile() {
     return Container(
       width: double.infinity,
@@ -392,7 +388,6 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     );
   }
 
-  // ---------- Upload berkas ----------
   Widget _buildUpload() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,7 +500,7 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () {
-        // Simulasi: belum memakai file picker
+
         setState(() => _cvTerlampir = true);
         _snack('Berkas dipilih (simulasi)');
       },
@@ -541,7 +536,6 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     );
   }
 
-  // ---------- Tautan portofolio ----------
   Widget _buildPortfolio() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -595,7 +589,6 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     );
   }
 
-  // ---------- Catatan untuk perekrut ----------
   Widget _buildCatatan() {
     final length = _catatanController.text.length;
     return Column(
@@ -667,7 +660,6 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     );
   }
 
-  // ---------- Pernyataan ----------
   Widget _buildAgreement() {
     return FormField<bool>(
       initialValue: false,
@@ -726,7 +718,6 @@ class _CatatanFormScreenState extends State<CatatanFormScreen> {
     );
   }
 
-  // ---------- Tombol kirim ----------
   Widget _buildActionBar() {
     return Container(
       decoration: const BoxDecoration(

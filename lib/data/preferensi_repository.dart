@@ -6,7 +6,6 @@ import '../services/api_service.dart';
 import 'local/preferensi_cache.dart';
 import 'user_session.dart';
 
-/// Exception khusus untuk kegagalan pengelolaan preferensi pengguna.
 class PreferensiException implements Exception {
   final String message;
   const PreferensiException(this.message);
@@ -15,11 +14,6 @@ class PreferensiException implements Exception {
   String toString() => message;
 }
 
-/// Data layer untuk Preferensi Pengguna (Modul 3).
-/// Sumber kebenaran adalah JobConnect API (tabel `preferences`,
-/// `preference_types`, `preference_fields`). [_preferensi] hanya salinan
-/// hasil server agar layar bisa membaca data secara sinkron.
-/// Saat offline, data dibaca dari salinan lokal [PreferensiCache].
 class PreferensiRepository {
   static final PreferensiRepository _instance =
       PreferensiRepository._internal();
@@ -29,7 +23,6 @@ class PreferensiRepository {
   final ApiService _api = ApiService();
   Preferensi? _preferensi;
 
-  // Nilai tampilan default (tidak lagi dipakai untuk menyimpan ke server).
   static const String defaultUserId = '2411521005';
   static const String defaultNama = 'Madani Fitri Nur Hidayati';
   static const String defaultProdi = 'Sistem Informasi';
@@ -37,16 +30,12 @@ class PreferensiRepository {
   static const String _pesanOffline =
       'Tidak ada koneksi. Perubahan belum tersimpan.';
 
-  // Label pilihan jenis pekerjaan di UI -> nama di tabel job_types.
-  // Bidang minat sudah sama persis (lihat migrasi 003).
   static const Map<String, String> _jobTypeLabelToDb = {
     'Magang (Internship)': 'Magang',
     'Part-time (Paruh Waktu)': 'Part-time',
     'Freelance (Proyek Lepas)': 'Freelance',
   };
 
-  /// FR-12 (Read): ambil preferensi dari server. Jika jaringan gagal,
-  /// pakai salinan lokal milik user yang sedang login.
   Future<Preferensi?> getPreferensi({bool simulateDelay = false}) async {
     if (simulateDelay) {
       await Future.delayed(const Duration(milliseconds: 300));
@@ -64,7 +53,7 @@ class PreferensiRepository {
       _preferensi = _fromApi(raw);
     } on ApiException catch (e) {
       if (e.statusCode == 404) {
-        _preferensi = null; // belum pernah diatur
+        _preferensi = null;
         await PreferensiCache.clearUser(userId);
       } else if (_gagalJaringan(e)) {
         _preferensi = await _bacaCache(userId);
@@ -81,12 +70,8 @@ class PreferensiRepository {
     return _preferensi;
   }
 
-  /// Cek apakah sudah ada preferensi tersimpan.
   bool get hasPreferensi => _preferensi != null && !_preferensi!.isEmpty;
 
-  /// FR-11 (Create) dan FR-13 (Update): simpan preferensi ke server.
-  /// Membuat data baru jika belum ada, selain itu memperbarui data yang ada.
-  /// Saat offline, perubahan ditolak (tidak diantrekan).
   Future<Preferensi> simpanPreferensi({
     required List<String> jenisPekerjaan,
     required List<String> bidangMinat,
@@ -107,7 +92,7 @@ class PreferensiRepository {
     final token = _requireToken();
 
     try {
-      // Pastikan tahu apakah preferensi sudah ada di server.
+
       if (_preferensi == null) {
         await getPreferensi();
       }
@@ -147,7 +132,6 @@ class PreferensiRepository {
     }
   }
 
-  /// FR-13 (Update): perbarui preferensi yang sudah ada.
   Future<Preferensi> ubahPreferensi({
     required List<String> jenisPekerjaan,
     required List<String> bidangMinat,
@@ -158,15 +142,13 @@ class PreferensiRepository {
     );
   }
 
-  /// FR-14 (Delete): hapus / reset preferensi tersimpan di server.
-  /// Saat offline, penghapusan ditolak (tidak diantrekan).
   Future<void> hapusPreferensi() async {
     final token = _requireToken();
     final userId = UserSession().currentUserId;
     try {
       await _api.deletePreferences(token);
     } on ApiException catch (e) {
-      // 404 = memang belum ada preferensi, anggap sudah terhapus
+
       if (e.statusCode != 404) {
         if (_gagalJaringan(e)) throw const PreferensiException(_pesanOffline);
         throw PreferensiException(e.message);
@@ -179,19 +161,10 @@ class PreferensiRepository {
     await PreferensiCache.clearUser(userId);
   }
 
-  /// Dipanggil saat logout agar data pengguna sebelumnya tidak terbawa.
-  /// Penghapusan salinan lokal dijalankan tanpa menunggu (fire-and-forget)
-  /// karena dipanggil dari _logout yang bersifat sinkron.
-  /// Dipanggil saat logout. Cache user dihapus dulu (ditunggu), baru sesi
-  /// dihapus oleh UserSession().logout(), sehingga currentUserId masih valid.
   Future<void> clearCache() async {
     _preferensi = null;
     await PreferensiCache.clearUser(UserSession().currentUserId);
   }
-
-  // ---------------------------------------------------------------------------
-  // Helper internal
-  // ---------------------------------------------------------------------------
 
   String _requireToken() {
     final token = UserSession().token;
@@ -201,14 +174,12 @@ class PreferensiRepository {
     return token;
   }
 
-  /// Gagal karena jaringan (bukan karena server menolak request).
   bool _gagalJaringan(Object e) {
     if (e is SocketException) return true;
     if (e is ApiException) return e.statusCode == 0;
     return false;
   }
 
-  /// Baca salinan lokal. Jika tidak ada, lempar error yang jelas.
   Future<Preferensi> _bacaCache(String userId) async {
     final raw = await PreferensiCache.baca(userId);
     if (raw == null) {
@@ -219,7 +190,6 @@ class PreferensiRepository {
     return _fromApi(raw);
   }
 
-  /// Ubah daftar nama menjadi daftar ID dari hasil /categories.
   List<int> _idsByName(Object? raw, Iterable<String> names) {
     final items = raw is List
         ? raw.whereType<Map<String, dynamic>>().toList()
@@ -242,7 +212,6 @@ class PreferensiRepository {
     return nama;
   }
 
-  /// Map objek preferensi dari API ke model Preferensi.
   Preferensi _fromApi(Object? raw) {
     if (raw is! Map<String, dynamic>) {
       throw const PreferensiException('Respons preferensi tidak valid.');

@@ -4,7 +4,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 
-/// Input teks dengan label di atas, ikon di kiri, dan pesan error di bawah.
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -50,8 +49,7 @@ class AppTextField extends StatelessWidget {
         TextField(
           controller: controller,
           obscureText: obscureText,
-          // Menggunakan TextInputType.visiblePassword dan TextCapitalization.none
-          // untuk mencegah bug input platform/keyboard yang mengunci tombol backspace
+
           keyboardType: keyboardType ??
               (obscureText
                   ? TextInputType.visiblePassword
