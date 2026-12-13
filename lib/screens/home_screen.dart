@@ -333,9 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    final preferred = ([...jobs]..sort((a, b) => b.match.compareTo(a.match)))
-        .take(3)
-        .toList();
+    final preferred = _vm.preferredJobs;
 
     return RefreshIndicator(
       onRefresh: _loadJobs,
@@ -384,16 +382,27 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 8),
           SizedBox(
             height: 210,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-              itemCount: preferred.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 16),
-              itemBuilder: (context, i) => _PreferenceCard(
-                job: preferred[i],
-                onTap: () => _openDetail(preferred[i]),
-              ),
-            ),
+            child: preferred.isEmpty
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Belum ada lowongan yang cocok. Atur preferensimu di Profil.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                    itemCount: preferred.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 16),
+                    itemBuilder: (context, i) => _PreferenceCard(
+                      job: preferred[i].key,
+                      skor: preferred[i].value,
+                      onTap: () => _openDetail(preferred[i].key),
+                    ),
+                  ),
           ),
           // --- Lowongan Terbaru ---
           const SizedBox(height: 24),
@@ -1150,8 +1159,13 @@ class _MatchBadge extends StatelessWidget {
 /// Kartu horizontal "Sesuai Preferensi".
 class _PreferenceCard extends StatelessWidget {
   final Job job;
+  final int skor;
   final VoidCallback onTap;
-  const _PreferenceCard({required this.job, required this.onTap});
+  const _PreferenceCard({
+    required this.job,
+    required this.skor,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1201,7 +1215,7 @@ class _PreferenceCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    _MatchBadge(job.match),
+                    _MatchBadge(skor),
                   ],
                 ),
                 Text(job.title,

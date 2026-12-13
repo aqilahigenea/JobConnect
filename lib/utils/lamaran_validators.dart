@@ -11,8 +11,16 @@ class LamaranValidators {
   static const List<String> allowedCvExtensions = ['pdf', 'docx'];
 
   /// Nama lengkap: wajib, minimal 3 karakter.
-  static String? nama(String? value) =>
-      Validators.minLength(value, 3, fieldName: 'Nama lengkap');
+  static final RegExp _namaRegex = RegExp(r"^\p{L}[\p{L} .'\-]*$", unicode: true);
+
+  static String? nama(String? value) {
+    final lengthError = Validators.minLength(value, 3, fieldName: 'Nama lengkap');
+    if (lengthError != null) return lengthError;
+    if (!_namaRegex.hasMatch(value!.trim())) {
+      return 'Nama lengkap hanya boleh berisi huruf, spasi, titik, apostrof, atau tanda hubung';
+    }
+    return null;
+  }
 
   /// Nomor HP Indonesia: 08xx..., 628xx..., atau +628xx... (10-13 digit).
   static String? noHp(String? value) {

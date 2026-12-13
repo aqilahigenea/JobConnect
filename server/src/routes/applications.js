@@ -6,7 +6,7 @@ const { requireAuth } = require('../middleware/auth');
 const {
   uploadDocs,
   getUploadedFile,
-  validatePdfBuffer,
+  validateCvBuffer,
 } = require('../middleware/uploadCv');
 const advanceStatuses = require('../utils/advanceStatuses');
 const { AppError, asyncHandler, parsePositiveInt } = require('../utils/helpers');
@@ -53,14 +53,20 @@ async function getOwnedApplication(applicationId, userId) {
   return rows[0];
 }
 
+// Nama: huruf, spasi, titik, apostrof, atau tanda hubung. Tanpa angka.
+const NAMA_REGEX = /^\p{L}[\p{L} .'-]*$/u;
+
 // Validasi data kontak pelamar yang dikirim dari form
 function parseContact(body, { partial }) {
   const result = {};
 
   if (!partial || body.nama_pelamar !== undefined) {
     const nama = typeof body.nama_pelamar === 'string' ? body.nama_pelamar.trim() : '';
-    if (nama.length === 0 || nama.length > 150) {
-      throw new AppError(400, 'Nama pelamar wajib diisi (maksimal 150 karakter)');
+    if (nama.length < 3 || nama.length > 150) {
+      throw new AppError(400, 'Nama pelamar wajib diisi (3–150 karakter)');
+    }
+    if (!NAMA_REGEX.test(nama)) {
+      throw new AppError(400, 'Nama pelamar hanya boleh berisi huruf, spasi, titik, apostrof, atau tanda hubung');
     }
     result.nama_pelamar = nama;
   }
@@ -105,11 +111,11 @@ router.post('/', uploadDocs, asyncHandler(async (req, res) => {
   const contact = parseContact(req.body || {}, { partial: false });
 
   const cvFile = getUploadedFile(req, 'cv');
-  validatePdfBuffer(cvFile, 'File CV');
+  validateCvBuffer(cvFile, 'File CV');
 
   const extraFile = getUploadedFile(req, 'dokumen_tambahan');
   if (extraFile) {
-    validatePdfBuffer(extraFile, 'Dokumen tambahan');
+    validateCvBuffer(extraFile, 'Dokumen tambahan');
   }
 
   // Cek lowongan ada dan masih dibuka
@@ -266,7 +272,7 @@ router.put('/:id', uploadDocs, asyncHandler(async (req, res) => {
   }
 
   if (cvFile) {
-    validatePdfBuffer(cvFile, 'File CV');
+    validateCvBuffer(cvFile, 'File CV');
     sets.push('cv_filename = ?, cv_mime = ?, cv_size = ?, cv_data = ?');
     params.push(
       (cvFile.originalname || 'cv.pdf').slice(0, 255),
@@ -277,7 +283,7 @@ router.put('/:id', uploadDocs, asyncHandler(async (req, res) => {
   }
 
   if (extraFile) {
-    validatePdfBuffer(extraFile, 'Dokumen tambahan');
+    validateCvBuffer(extraFile, 'Dokumen tambahan');
     sets.push('dok_tambahan_filename = ?, dok_tambahan_mime = ?, dok_tambahan_size = ?, dok_tambahan_data = ?');
     params.push(
       (extraFile.originalname || 'dokumen.pdf').slice(0, 255),
