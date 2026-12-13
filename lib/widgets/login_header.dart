@@ -64,39 +64,10 @@ class _AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: AppColors.logoAura,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Container(
-        width: 64,
-        height: 64,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33004AC6),
-              blurRadius: 6,
-              offset: Offset(0, 4),
-              spreadRadius: -1,
-            ),
-          ],
-        ),
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: AppColors.primaryButton,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          // Ganti dengan Image.asset(...) kalau logo sudah diekspor dari Figma.
-          child: const Icon(Icons.work_outline, color: Colors.white, size: 28),
-        ),
-      ),
+    return Image.asset(
+      'assets/logo/logo.png',
+      height: 96,
+      fit: BoxFit.contain,
     );
   }
 }
