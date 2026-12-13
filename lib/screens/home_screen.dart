@@ -128,8 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openProfile() {
-    Navigator.pushNamed(context, AppRoutes.profil);
+  Future<void> _openProfile() async {
+    await Navigator.pushNamed(context, AppRoutes.profil);
+    if (!mounted) return;
+    _loadJobs();
   }
 
   /// FR-05: Mengetuk notifikasi membuka halaman detail lowongan tersebut.
@@ -340,70 +342,73 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(
         padding: const EdgeInsets.only(top: 16, bottom: 24),
         children: [
-          // --- Sesuai Preferensi ---
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        children: [
-                          Text('Sesuai Preferensi', style: _heading),
-                          SizedBox(width: 4),
-                          Icon(Icons.auto_awesome, size: 16, color: _C.primary),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Dipilih berdasarkan minat dan preferensi kariermu.',
-                        style: _inter(12, FontWeight.w400, _C.textSec,
-                            height: 16 / 12),
-                      ),
-                    ],
+                    // --- Sesuai Preferensi (hanya tampil jika preferensi sudah diisi) ---
+          if (_vm.punyaPreferensi) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Text('Sesuai Preferensi', style: _heading),
+                            SizedBox(width: 4),
+                            Icon(Icons.auto_awesome,
+                                size: 16, color: _C.primary),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Dipilih berdasarkan minat dan preferensi kariermu.',
+                          style: _inter(12, FontWeight.w400, _C.textSec,
+                              height: 16 / 12),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                TextButton(
-                  onPressed: _vm.clearCategoryFilters,
-                  child: Row(
-                    children: [
-                      Text('Lihat Semua',
-                          style: _inter(12, FontWeight.w600, _C.primary)),
-                      const Icon(Icons.chevron_right,
-                          size: 16, color: _C.primary),
-                    ],
+                  TextButton(
+                    onPressed: _vm.clearCategoryFilters,
+                    child: Row(
+                      children: [
+                        Text('Lihat Semua',
+                            style: _inter(12, FontWeight.w600, _C.primary)),
+                        const Icon(Icons.chevron_right,
+                            size: 16, color: _C.primary),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 210,
-            child: preferred.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text(
-                        'Belum ada lowongan yang cocok. Atur preferensimu di Profil.',
-                        textAlign: TextAlign.center,
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 210,
+              child: preferred.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(
+                          'Belum ada lowongan yang cocok dengan preferensimu saat ini.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      itemCount: preferred.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 16),
+                      itemBuilder: (context, i) => _PreferenceCard(
+                        job: preferred[i].key,
+                        skor: preferred[i].value,
+                        onTap: () => _openDetail(preferred[i].key),
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                    itemCount: preferred.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 16),
-                    itemBuilder: (context, i) => _PreferenceCard(
-                      job: preferred[i].key,
-                      skor: preferred[i].value,
-                      onTap: () => _openDetail(preferred[i].key),
-                    ),
-                  ),
-          ),
+            ),
+          ],
           // --- Lowongan Terbaru ---
           const SizedBox(height: 24),
           Padding(
@@ -1131,9 +1136,10 @@ class _Tag extends StatelessWidget {
   }
 }
 
-class _MatchBadge extends StatelessWidget {
-  final int match;
-  const _MatchBadge(this.match);
+/// Label "Cocok" tanpa angka persentase.
+/// Hanya dipakai pada kartu yang benar-benar cocok dengan preferensi.
+class _CocokBadge extends StatelessWidget {
+  const _CocokBadge();
 
   @override
   Widget build(BuildContext context) {
@@ -1148,7 +1154,7 @@ class _MatchBadge extends StatelessWidget {
         children: [
           const Icon(Icons.auto_awesome, size: 12, color: _C.teal),
           const SizedBox(width: 4),
-          Text('$match% Cocok',
+          Text('Cocok',
               style: _inter(11, FontWeight.w600, _C.teal, spacing: 0.22)),
         ],
       ),
@@ -1215,7 +1221,7 @@ class _PreferenceCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    _MatchBadge(skor),
+                    const _CocokBadge(),
                   ],
                 ),
                 Text(job.title,
@@ -1310,7 +1316,6 @@ class _JobCard extends StatelessWidget {
                   children: [
                     _Tag(job.type, bg: _C.tagBlue, fg: _C.primary),
                     _Tag(job.location, bg: _C.chip, fg: _C.textSec),
-                    _Tag('${job.match}% Cocok', bg: _C.tealBg, fg: _C.teal),
                   ],
                 ),
                 const SizedBox(height: 8),

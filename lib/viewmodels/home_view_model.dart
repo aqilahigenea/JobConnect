@@ -37,6 +37,7 @@ class HomeViewModel extends ChangeNotifier {
 
   ViewStatus get status => _status;
   Preferensi? get preferensi => _preferensi;
+  bool get punyaPreferensi => _preferensi != null && !_preferensi!.isEmpty;
   List<Job> get jobs => _jobs;
   String get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;

@@ -138,7 +138,7 @@ void main() {
 
       // Kembali ke tampilan normal
       expect(find.text('Lowongan Terbaru'), findsOneWidget);
-      expect(find.text('Sesuai Preferensi'), findsOneWidget);
+      expect(find.text('Sesuai Preferensi'), findsNothing);
     });
 
     testWidgets('Pencarian tanpa hasil menampilkan empty state & tombol reset',
