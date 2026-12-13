@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
 
@@ -158,7 +159,7 @@ class ApiService {
 
   /// Satu pintu untuk semua request ke API. Jika [files] diisi, request
   /// dikirim sebagai multipart/form-data; selain itu sebagai request biasa.
-  Future<Map<String, dynamic>> _request(
+    Future<Map<String, dynamic>> _request(
     String method,
     String path, {
     String? token,
@@ -192,10 +193,30 @@ class ApiService {
     } on ApiException {
       rethrow;
     } on TimeoutException {
-      throw const ApiException('Koneksi timeout. Silakan coba lagi.');
+      // Server lambat, bukan offline. Data mungkin sudah tersimpan di server.
+      throw const ApiException(
+        'Server terlalu lama merespons. Silakan coba lagi.',
+        statusCode: 408,
+      );
+    } on SocketException {
+      throw const ApiException(
+        'Tidak ada koneksi internet.',
+        statusCode: 0,
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        'Tidak ada koneksi internet.',
+        statusCode: 0,
+      );
+    } on FormatException {
+      throw const ApiException(
+        'Respons server tidak valid.',
+        statusCode: 500,
+      );
     } catch (_) {
       throw const ApiException(
-        'Gagal terhubung ke server. Periksa koneksi internet.',
+        'Terjadi kesalahan tak terduga.',
+        statusCode: 500,
       );
     }
   }

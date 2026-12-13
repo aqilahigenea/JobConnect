@@ -203,8 +203,8 @@ class PreferensiRepository {
 
   /// Gagal karena jaringan (bukan karena server menolak request).
   bool _gagalJaringan(Object e) {
-    if (e is SocketException || e is TimeoutException) return true;
-    if (e is ApiException) return e.statusCode == null || e.statusCode == 0;
+    if (e is SocketException) return true;
+    if (e is ApiException) return e.statusCode == 0;
     return false;
   }
 
