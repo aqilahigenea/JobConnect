@@ -1,5 +1,3 @@
-import '../services/notifikasi_poller.dart';
-
 class UserSession {
   // Singleton pattern
   static final UserSession _instance = UserSession._internal();
@@ -37,9 +35,6 @@ class UserSession {
     } else if (_fullName == null || _fullName!.isEmpty) {
       _fullName = displayName;
     }
-    if (token.isNotEmpty) {
-      NotifikasiPoller().start();
-    }
   }
 
   /// Dipanggil saat registrasi pengguna baru
@@ -60,7 +55,6 @@ class UserSession {
 
   /// Dipanggil saat logout
   void logout() {
-    NotifikasiPoller().stop();
     _currentUser = null;
     _fullName = null;
     _token = null;

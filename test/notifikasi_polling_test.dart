@@ -9,7 +9,6 @@ import 'package:job_connect/data/user_session.dart';
 import 'package:job_connect/models/job.dart';
 import 'package:job_connect/services/api_service.dart';
 import 'package:job_connect/services/local_notification_service.dart';
-import 'package:job_connect/services/notifikasi_poller.dart';
 
 Job _makeJob({
   required String id,
@@ -44,7 +43,6 @@ void main() {
 
   tearDown(() {
     UserSession().logout();
-    NotifikasiPoller().stop();
     localNotif.setTestShowHandler(null);
     localNotif.setTestShowPushHandler(null);
     ApiService().setClient(http.Client());
@@ -99,7 +97,6 @@ void main() {
           token: 'token-uji',
           email: 'uji@unand.ac.id',
         );
-        NotifikasiPoller().stop();
 
         // Tambahkan notifikasi demo lokal (NTF-SIM-)
         repo.simulasiPengingatBatasAkhir(
@@ -251,40 +248,5 @@ void main() {
         expect(shownCount, 1);
       },
     );
-  });
-
-  group('NotifikasiPoller', () {
-    test('interval timer adalah 30 detik', () {
-      expect(NotifikasiPoller.interval, const Duration(seconds: 30));
-    });
-
-    test('timer dimulai saat login (setAuthSession) dan dihentikan saat logout',
-        () {
-      expect(NotifikasiPoller().isActive, isFalse);
-
-      UserSession().setAuthSession(
-        token: 'jwt-token',
-        email: 'mahasiswa@unand.ac.id',
-      );
-      expect(NotifikasiPoller().isActive, isTrue);
-
-      UserSession().logout();
-      expect(NotifikasiPoller().isActive, isFalse);
-    });
-
-    test('tidak ada dua timer aktif bersamaan jika start dipanggil dua kali',
-        () {
-      final poller = NotifikasiPoller();
-      poller.start();
-      expect(poller.isActive, isTrue);
-
-      // Panggil start kedua kalinya
-      poller.start();
-      expect(poller.isActive, isTrue);
-
-      // Satu kali stop harus menghentikan timer sepenuhnya
-      poller.stop();
-      expect(poller.isActive, isFalse);
-    });
   });
 }

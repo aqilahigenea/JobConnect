@@ -1,6 +1,7 @@
 'use strict';
 
 const pool = require('../db');
+const { sendToUser } = require('./push');
 
 // FR-15 (versi lowongan terbaru): saat preferensi disimpan, buat notifikasi
 // "Lowongan Baru" untuk lowongan yang sudah dibuka, cocok dengan preferensi,
@@ -40,6 +41,12 @@ async function notifyMatchingJobs(userId, typeIds, fieldIds) {
     );
     if (result.affectedRows > 0) {
       created += 1;
+      await sendToUser(userId, {
+        title: `Lowongan Baru: ${job.judul}`,
+        body: `Lowongan baru "${job.judul}" dari ${job.nama_pemberi_kerja} cocok dengan preferensi Anda.`,
+        type: 'lowongan_baru',
+        targetId: job.id,
+      });
     }
   }
   return created;

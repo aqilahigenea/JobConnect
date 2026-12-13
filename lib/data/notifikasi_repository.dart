@@ -142,7 +142,7 @@ class NotifikasiRepository {
           // Pengingat batas akhir dipopup secara lokal oleh periksaPengingatBatasAkhir
           if (n.jenis == JenisNotifikasi.pengingatBatasAkhir) continue;
           // FR-05/FR-10/FR-15: pop-up sistem (notification tray) untuk notifikasi baru.
-          // Dipicu dari sinkronisasi server secara berkala.
+          // Dipicu dari sinkronisasi server saat event FCM masuk agar tidak duplikat.
           try {
             await LocalNotificationService().showPush(
               id: n.id.hashCode & 0x7fffffff,

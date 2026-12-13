@@ -6,6 +6,7 @@ import '../data/lamaran_repository.dart';
 import '../data/lowongan_dilihat_repository.dart';
 import '../data/notifikasi_repository.dart';
 import '../data/preferensi_repository.dart';
+import '../main.dart';
 import '../data/user_session.dart';
 import '../models/preferensi.dart';
 import '../routes/app_routes.dart';
@@ -74,6 +75,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
 
     if (yakin != true || !mounted) return;
+
+    // Lepas perangkat dari akun ini sebelum sesi dihapus
+    await pushNotificationService.unregisterDevice();
+    if (!mounted) return;
     // Ambil Navigator sebelum ada await, agar tidak memakai context setelah async gap
     final navigator = Navigator.of(context);
 

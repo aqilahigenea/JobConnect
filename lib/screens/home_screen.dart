@@ -5,6 +5,7 @@ import '../data/job_repository.dart';
 import '../data/notifikasi_repository.dart';
 import '../data/user_session.dart';
 import '../models/job.dart';
+import '../main.dart';
 import '../models/notifikasi.dart';
 import '../routes/app_routes.dart';
 import '../viewmodels/home_view_model.dart';
@@ -96,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     _loadJobs();
     _listenToNotifications();
+    pushNotificationService.registerDevice();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       LocalNotificationService().requestPermissionIfNeeded();
     });
