@@ -2,8 +2,6 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Cache preferensi per user untuk dipakai saat offline.
-/// Data dihapus saat logout lewat clearUser().
 class PreferensiCache {
   static String _key(String userId) => 'preferensi_cache_$userId';
 

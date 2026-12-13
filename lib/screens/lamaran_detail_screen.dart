@@ -9,7 +9,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../widgets/status_badge.dart';
 
-// ---------- Warna & gaya dari desain Figma "Detail Lamaran" ----------
 const _tealDone = Color(0xFF007B71);
 const _tealLight = Color(0xFFB3FFF3);
 const _tealText = Color(0xFF006058);
@@ -17,7 +16,6 @@ const _red = Color(0xFFBA1A1A);
 const _blue = Color(0xFF2563EB);
 const _blueText = Color(0xFF1D4ED8);
 
-// Warna dialog pembatalan (Figma "Dialog Konfirmasi Pembatalan Lamaran")
 const _dangerRed = Color(0xFFDC2626);
 const _dangerBg = Color(0xFFFEF2F2);
 const _dangerBorder = Color(0xFFFEE2E2);
@@ -38,10 +36,6 @@ TextStyle _inter(double size, FontWeight w, Color c,
       height: height == null ? null : height / size,
     );
 
-/// FR-07 (Read): detail satu lamaran + timeline status.
-/// DATA MASUK : objek [Lamaran] lewat `arguments` (dikirim dari daftar).
-/// DATA KELUAR: String? (pesan untuk daftar) lewat Navigator.pop.
-///   null = tidak ada perubahan. Diisi di Step 5 (tarik) dan Step 6 (edit).
 class LamaranDetailScreen extends StatefulWidget {
   final Lamaran lamaran;
   const LamaranDetailScreen({super.key, required this.lamaran});
@@ -51,15 +45,14 @@ class LamaranDetailScreen extends StatefulWidget {
 }
 
 class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
-  // ---------- STATE ----------
-  // Disalin ke state karena di Step 6 datanya bisa berubah setelah diedit.
+
   late Lamaran _lamaran;
-  // Hasil yang dikembalikan ke layar daftar saat layar ini ditutup.
+
   String? _hasilUntukDaftar;
 
   final _repository = LamaranRepository();
-  bool _isProcessing = false; // sedang menghapus? (tombol nonaktif + spinner)
-  bool _simulateError = false; // khusus demo: paksa pembatalan gagal
+  bool _isProcessing = false;
+  bool _simulateError = false;
 
   @override
   void initState() {
@@ -73,73 +66,63 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Tutup layar sambil MENGEMBALIKAN hasil ke layar daftar.
   void _kembali() {
-    if (_isProcessing) return; // jangan keluar saat proses masih berjalan
+    if (_isProcessing) return;
     Navigator.pop<String>(context, _hasilUntukDaftar);
   }
 
-  /// FR-08 (Update). Alur:
-  /// Event (tap Edit) -> KIRIM Lamaran ke layar edit -> TUNGGU hasil ->
-  /// hasil null = keluar tanpa menyimpan, hasil Lamaran = tampilkan data baru.
   Future<void> _edit() async {
     final hasil = await Navigator.pushNamed<Lamaran>(
       context,
       AppRoutes.lamaranEdit,
       arguments: _lamaran,
     );
-    if (!mounted || hasil == null) return; // null = tidak ada perubahan
+    if (!mounted || hasil == null) return;
 
-    // STATE: pakai data baru + siapkan pesan untuk layar daftar
     setState(() {
       _lamaran = hasil;
       _hasilUntukDaftar = 'Lamaran "${hasil.jobTitle}" berhasil diperbarui.';
     });
-    _snack('Perubahan lamaran berhasil disimpan.'); // FEEDBACK
+    _snack('Perubahan lamaran berhasil disimpan.');
   }
 
-  /// FR-09 (Delete). Alur:
-  /// Event (tap) -> Validasi aturan -> Konfirmasi -> Loading -> Hasil -> Navigasi
   Future<void> _tarik() async {
-    // 1) VALIDASI aturan bisnis: hanya status "diproses"
+
     if (!_lamaran.bisaDiubah) {
       _snack('Lamaran berstatus ${_lamaran.status.label} tidak dapat dibatalkan.');
       return;
     }
 
-    // 2) KONFIRMASI: dialog mengembalikan true (ya) / false atau null (batal)
     final yakin = await showDialog<bool>(
       context: context,
       barrierColor: const Color(0x990F172A),
       builder: (_) => _TarikLamaranDialog(lamaran: _lamaran),
     );
-    if (yakin != true || !mounted) return; // user membatalkan -> tidak ada apa-apa
+    if (yakin != true || !mounted) return;
 
-    // 3) LOADING: state berubah -> tombol nonaktif + spinner
     setState(() => _isProcessing = true);
     try {
       await _repository.delete(_lamaran.id, simulateError: _simulateError);
       if (!mounted) return;
-      // 4) HASIL + NAVIGASI: kembali ke daftar membawa pesan (String)
+
       Navigator.pop<String>(
         context,
         'Lamaran "${_lamaran.jobTitle}" berhasil dibatalkan.',
       );
     } on LamaranException catch (e) {
       if (!mounted) return;
-      _snack(e.message); // aturan bisnis dilanggar / data tidak ditemukan
+      _snack(e.message);
     } catch (e) {
       if (!mounted) return;
-      _snack(e.toString().replaceFirst('Exception: ', '')); // gagal jaringan
+      _snack(e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => _isProcessing = false); // loading selalu berhenti
+      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
-  // ====================== BUILD ======================
   @override
   Widget build(BuildContext context) {
-    // PopScope: tombol back SISTEM (Android) juga membawa hasil ke daftar.
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -228,7 +211,6 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
     );
   }
 
-  // ---------- Section 1: ringkasan lamaran ----------
   Widget _buildOverview() {
     final l = _lamaran;
     final jumlahBerkas = l.dokumenTambahan == null ? 1 : 2;
@@ -352,8 +334,6 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
     );
   }
 
-  // ---------- Section 2: timeline status ----------
-  /// Isi timeline MENGIKUTI status lamaran (state-driven UI).
   List<_StepData> _buildSteps() {
     final l = _lamaran;
     final terkirim = _StepData(
@@ -489,7 +469,6 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
     );
   }
 
-  // ---------- Section 3: dokumen terlampir ----------
   Widget _buildDokumen() {
     final l = _lamaran;
     return _Card(
@@ -558,7 +537,6 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
     );
   }
 
-  // ---------- Data pelamar (dibutuhkan untuk melihat hasil edit di Step 6) ----------
   Widget _buildDataPelamar() {
     final l = _lamaran;
     return _Card(
@@ -579,10 +557,9 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
     );
   }
 
-  // ---------- Section 4: aksi lamaran ----------
   Widget _buildAksi() {
     final l = _lamaran;
-    final bisa = l.bisaDiubah; // aturan bisnis: hanya status "diproses"
+    final bisa = l.bisaDiubah;
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -599,9 +576,7 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
             width: double.infinity,
             height: 48,
             child: FilledButton.icon(
-              // onPressed null = tombol otomatis nonaktif (abu-abu)
-              // Desain Figma punya layar Ubah Lamaran versi read-only (status
-              // Diterima), jadi tombol Edit aktif untuk SEMUA status.
+
               onPressed: _isProcessing ? null : _edit,
               icon: const Icon(Icons.edit_outlined, size: 18),
               label: Text('Edit Lamaran',
@@ -700,8 +675,6 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
   }
 }
 
-// ====================== WIDGET PEMBANTU ======================
-
 class _Card extends StatelessWidget {
   final Widget child;
   const _Card({required this.child});
@@ -797,7 +770,6 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-/// Kartu satu berkas (CV / dokumen tambahan).
 class _FileCard extends StatelessWidget {
   final String tag;
   final CvDocument doc;
@@ -892,14 +864,13 @@ class _FileCard extends StatelessWidget {
   }
 }
 
-// ---------- Timeline ----------
 enum _StepState { done, active, pending, rejected }
 
 class _StepData {
   final _StepState state;
   final String title;
   final String description;
-  final String? trailing; // teks kecil di kanan judul (mis. tanggal)
+  final String? trailing;
 
   const _StepData({
     required this.state,
@@ -926,7 +897,7 @@ class _TimelineStep extends StatelessWidget {
           child: const Icon(Icons.check, size: 18, color: _tealLight),
         );
       case _StepState.active:
-        // lingkaran biru + lingkaran transparan di luarnya (efek "denyut")
+
         return SizedBox(
           width: 32,
           height: 32,
@@ -985,7 +956,7 @@ class _TimelineStep extends StatelessWidget {
       _StepState.rejected => _red,
       _ => AppColors.textPrimary,
     };
-    // garis ke langkah berikutnya: biru jika langkah ini sudah selesai
+
     final lineColor =
         data.state == _StepState.done ? AppColors.primary : AppColors.divider;
 
@@ -1083,9 +1054,6 @@ class _TimelineStep extends StatelessWidget {
   }
 }
 
-// ---------- Dialog konfirmasi pembatalan (FR-09) ----------
-/// Mengembalikan true (Ya, batalkan) atau false (Tidak, kembali) lewat
-/// Navigator.pop. Menutup dialog lewat area gelap = null -> dianggap batal.
 class _TarikLamaranDialog extends StatelessWidget {
   final Lamaran lamaran;
   const _TarikLamaranDialog({required this.lamaran});
@@ -1146,7 +1114,7 @@ class _TarikLamaranDialog extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              // ringkasan lamaran yang akan dibatalkan
+
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -1198,7 +1166,7 @@ class _TarikLamaranDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              // peringatan tindakan permanen
+
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),

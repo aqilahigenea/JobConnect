@@ -11,7 +11,6 @@ void main() {
       await tester.pumpWidget(const JobConnectApp());
       expect(find.byType(LoginScreen), findsOneWidget);
 
-      // Isi email di halaman login sebelum mengetuk Lupa Kata Sandi?
       await tester.enterText(
         find.byType(TextField).first,
         'mahasiswa@unand.ac.id',
@@ -26,7 +25,6 @@ void main() {
       expect(find.byType(ForgotPasswordScreen), findsOneWidget);
       expect(find.text('mahasiswa@unand.ac.id'), findsOneWidget);
 
-      // Submit untuk mengirim tautan reset
       final sendButton = find.text('Kirim Tautan Reset');
       await tester.ensureVisible(sendButton);
       await tester.tap(sendButton);
@@ -35,7 +33,6 @@ void main() {
 
       expect(find.text('Tautan Reset Terkirim'), findsOneWidget);
 
-      // Kembali ke halaman masuk
       final backButton = find.text('Kembali ke Masuk');
       await tester.ensureVisible(backButton);
       await tester.tap(backButton);

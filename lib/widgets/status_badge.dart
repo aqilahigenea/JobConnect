@@ -3,14 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../models/lamaran.dart';
 
-/// Kapsul status lamaran (Diproses / Diterima / Ditolak).
-/// Dibuat sebagai widget sendiri karena dipakai di beberapa layar:
-/// daftar lamaran, detail lamaran, dan kartu status di detail lowongan.
 class StatusBadge extends StatelessWidget {
   final LamaranStatus status;
   const StatusBadge({super.key, required this.status});
 
-  /// Warna teks/ikon tiap status (sama dengan yang dipakai di detail_screen).
   static Color colorOf(LamaranStatus status) => switch (status) {
         LamaranStatus.diproses => const Color(0xFFB45309),
         LamaranStatus.diterima => const Color(0xFF006058),

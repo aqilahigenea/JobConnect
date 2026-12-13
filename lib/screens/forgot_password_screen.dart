@@ -7,7 +7,6 @@ import '../utils/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
 
-/// Halaman Lupa Kata Sandi yang terintegrasi dengan [LoginScreen].
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key, this.initialEmail});
 

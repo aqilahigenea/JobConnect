@@ -4,8 +4,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 
-/// Grup chip multi-pilih untuk minat/bidang mahasiswa.
-/// Chip terpilih berlatar biru dengan ikon centang; chip lain berlatar netral.
 class InterestChipGroup extends StatelessWidget {
   const InterestChipGroup({
     super.key,

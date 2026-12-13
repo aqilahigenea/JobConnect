@@ -21,7 +21,7 @@ void main() {
     });
 
     test('fetchAll tanpa login ditolak dengan pesan sesi berakhir', () {
-      // Tanpa token login, repository tidak boleh memanggil server.
+
       expect(
         () => LamaranRepository().fetchAll(),
         throwsA(

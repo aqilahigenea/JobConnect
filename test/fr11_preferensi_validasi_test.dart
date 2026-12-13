@@ -4,7 +4,7 @@ import 'package:job_connect/models/preferensi.dart';
 
 void main() {
   group('FR-11/FR-13 PreferensiRepository: validasi input', () {
-    // Validasi dilakukan sebelum memanggil server, jadi tes ini tidak butuh login.
+
     test('menolak jika jenis pekerjaan kosong', () {
       expect(
         () => PreferensiRepository().simpanPreferensi(

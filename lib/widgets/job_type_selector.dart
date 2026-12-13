@@ -4,7 +4,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 
-/// Grid 2 kolom berisi kartu checkbox untuk jenis pekerjaan yang dicari.
 class JobTypeSelector extends StatelessWidget {
   const JobTypeSelector({
     super.key,

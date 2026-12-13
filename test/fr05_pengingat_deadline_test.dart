@@ -62,7 +62,7 @@ void main() {
       postedAgo: '1 hari lalu',
       match: 85,
       deadline: 'Besok, 06:00',
-      deadlineDate: now.add(const Duration(hours: 18)), // 18 jam (< 24 jam)
+      deadlineDate: now.add(const Duration(hours: 18)),
     );
 
     final jobClosingFar = Job(
@@ -76,11 +76,11 @@ void main() {
       postedAgo: '2 hari lalu',
       match: 90,
       deadline: '5 hari lagi',
-      deadlineDate: now.add(const Duration(days: 5)), // > 24 jam
+      deadlineDate: now.add(const Duration(days: 5)),
     );
 
     setUp(() {
-      // Cegah pemanggilan plugin notifikasi asli saat simulasi dijalankan di test.
+
       LocalNotificationService().setTestShowHandler((job, title, body) async {});
     });
 
@@ -131,7 +131,7 @@ void main() {
 
       expect(notif.jenis, JenisNotifikasi.pengingatBatasAkhir);
       expect(notif.idTujuan, jobClosingSoon.id);
-      expect(notif.pesan, contains(jobClosingSoon.title)); // PRD: berisi judul lowongan
+      expect(notif.pesan, contains(jobClosingSoon.title));
       expect(notif.pesan, contains('18 jam'));
       expect(notif.isRead, isFalse);
       expect(
@@ -219,14 +219,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verifikasi lowongan otomatis tercatat sebagai "dilihat"
       expect(
         LowonganDilihatRepository()
             .pernahDilihat(userId: '2411521005', jobId: '99'),
         isTrue,
       );
 
-      // Verifikasi banner peringatan batas akhir tampil
       expect(find.text('Batas Lamaran Segera Berakhir!'), findsOneWidget);
       expect(find.byIcon(Icons.alarm), findsOneWidget);
     });
@@ -245,7 +243,6 @@ void main() {
 
       final targetJob = JobRepository().findById('4')!;
 
-      // Buat notifikasi pengingat batas akhir untuk job 4
       NotifikasiRepository().simulasiPengingatBatasAkhir(
         userId: '2411521005',
         job: targetJob,
@@ -260,23 +257,18 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 3));
 
-      // Verifikasi icon bell memiliki badge notifikasi 1
       expect(find.byIcon(Icons.notifications_active), findsOneWidget);
       expect(find.text('1'), findsWidgets);
 
-      // Buka Notification Sheet via bell icon
       await tester.tap(find.byIcon(Icons.notifications_active));
       await tester.pumpAndSettle();
 
-      // Verifikasi isi notifikasi berisi judul lowongan
       expect(find.text('Notifikasi'), findsOneWidget);
       expect(find.textContaining(targetJob.title), findsWidgets);
 
-      // PRD: "mengetuk notifikasi membuka halaman detail lowongan tersebut"
       await tester.tap(find.text('Buka detail lowongan →').first);
       await tester.pumpAndSettle();
 
-      // Verifikasi halaman Detail lowongan terbuka
       expect(find.text('Detail'), findsOneWidget);
       expect(find.text(targetJob.title), findsWidgets);
       expect(find.text(targetJob.company), findsWidgets);

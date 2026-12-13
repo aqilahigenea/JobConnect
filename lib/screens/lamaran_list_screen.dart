@@ -8,8 +8,6 @@ import '../theme/app_colors.dart';
 import '../widgets/state_views.dart';
 import '../widgets/status_badge.dart';
 
-/// FR-07 (Read): daftar semua lamaran beserta statusnya.
-/// Alur: buka layar -> loading -> tampil daftar / kosong / error.
 class LamaranListScreen extends StatefulWidget {
   const LamaranListScreen({super.key});
 
@@ -20,18 +18,16 @@ class LamaranListScreen extends StatefulWidget {
 class _LamaranListScreenState extends State<LamaranListScreen> {
   final _repository = LamaranRepository();
 
-  // ---------- STATE ----------
-  bool _isLoading = true; // sedang mengambil data?
-  String? _errorMessage; // null = tidak ada error
-  List<Lamaran> _lamaranList = []; // data hasil fetch
+  bool _isLoading = true;
+  String? _errorMessage;
+  List<Lamaran> _lamaranList = [];
 
   @override
   void initState() {
     super.initState();
-    _muat(); // begitu layar dibuka, langsung ambil data
+    _muat();
   }
 
-  /// Ambil data dari repository, lalu ubah state sesuai hasilnya.
   Future<void> _muat() async {
     setState(() {
       _isLoading = true;
@@ -39,7 +35,7 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
     });
     try {
       final hasil = await _repository.fetchAll();
-      if (!mounted) return; // layar sudah ditutup user
+      if (!mounted) return;
       setState(() => _lamaranList = hasil);
     } catch (e) {
       if (!mounted) return;
@@ -47,7 +43,7 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
         _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
-      if (mounted) setState(() => _isLoading = false); // loading selalu berhenti
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -57,9 +53,6 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// KIRIM objek Lamaran ke layar detail, lalu TUNGGU hasil yang dikembalikan.
-  /// Hasil berupa String? : null = tidak ada perubahan,
-  /// teks = ada perubahan (diedit/ditarik) -> muat ulang daftar + tampilkan pesan.
   Future<void> _bukaDetail(Lamaran lamaran) async {
     final pesan = await Navigator.pushNamed<String>(
       context,
@@ -72,7 +65,6 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
     _snack(pesan);
   }
 
-  // ====================== BUILD ======================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -94,7 +86,6 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
     );
   }
 
-  /// UI mengikuti state: loading -> error -> kosong -> daftar.
   Widget _buildBody() {
     if (_isLoading) {
       return const LoadingView(message: 'Memuat lamaran...');
@@ -128,7 +119,7 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      itemCount: _lamaranList.length + 1, // +1 untuk teks jumlah di atas
+      itemCount: _lamaranList.length + 1,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -154,7 +145,6 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
   }
 }
 
-/// Satu kartu lamaran di daftar.
 class _LamaranCard extends StatelessWidget {
   final Lamaran lamaran;
   final VoidCallback onTap;
@@ -176,7 +166,7 @@ class _LamaranCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // baris atas: judul + status
+
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -206,7 +196,7 @@ class _LamaranCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              // baris info: jenis + lokasi
+
               Wrap(
                 spacing: 12,
                 runSpacing: 6,
@@ -219,7 +209,7 @@ class _LamaranCard extends StatelessWidget {
                 ],
               ),
               const Divider(height: 24, color: AppColors.divider),
-              // baris bawah: tanggal + panah
+
               Row(
                 children: [
                   const Icon(Icons.schedule,

@@ -5,12 +5,8 @@ import '../data/preferensi_repository.dart';
 import '../models/job.dart';
 import '../models/preferensi.dart';
 
-/// Status tampilan daftar lowongan.
 enum ViewStatus { loading, success, error }
 
-/// ViewModel layar Home: memegang state UI (daftar, status, pencarian, filter)
-/// dan logika pemuatan data. Layar hanya menampilkan state ini dan meneruskan
-/// event pengguna ke method di sini.
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
     JobRepository? repository,
@@ -20,10 +16,8 @@ class HomeViewModel extends ChangeNotifier {
 
   final JobRepository _repository;
 
-  /// Dipanggil setelah lowongan berhasil dimuat (mis. evaluasi pengingat).
   final void Function(List<Job> jobs)? onJobsLoaded;
 
-  /// true -> pemuatan sengaja gagal untuk menguji error state.
   final bool simulateError;
 
   ViewStatus _status = ViewStatus.loading;
@@ -44,7 +38,6 @@ class HomeViewModel extends ChangeNotifier {
   String get selectedFilter => _selectedFilter;
   String get selectedField => _selectedField;
 
-  /// Lowongan setelah pencarian + filter jenis + filter bidang diterapkan.
   List<Job> get filteredJobs => _repository.filterJobs(
         source: _jobs,
         query: _searchQuery,
@@ -52,7 +45,6 @@ class HomeViewModel extends ChangeNotifier {
         fieldFilter: _selectedField,
       );
 
-  /// Daftar bidang yang tersedia, diambil dari data lowongan yang dimuat.
   List<String> get fieldOptions {
     final names = <String>{};
     for (final j in _jobs) {
@@ -62,7 +54,6 @@ class HomeViewModel extends ChangeNotifier {
     return ['Semua', ...(names.toList()..sort())];
   }
 
-  /// Ambil preferensi pengguna untuk menghitung kecocokan lowongan.
   Future<void> loadPreferensi() async {
     try {
       _preferensi = await PreferensiRepository().getPreferensi();
@@ -72,9 +63,6 @@ class HomeViewModel extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// Lowongan yang cocok dengan preferensi pengguna, beserta skornya (0-100).
-  /// Jenis pekerjaan menyumbang 50 poin, bidang minat 50 poin.
-  /// Lowongan dengan skor 0 tidak ditampilkan. Maksimal tiga lowongan.
   List<MapEntry<Job, int>> get preferredJobs {
     final p = _preferensi;
     if (p == null || p.isEmpty) return const [];
@@ -92,8 +80,6 @@ class HomeViewModel extends ChangeNotifier {
     return hasil.take(3).toList();
   }
 
-  /// Dua teks dianggap sama jika salah satu memuat yang lain (tanpa huruf besar/kecil).
-  /// Contoh: 'Part-time (Paruh Waktu)' cocok dengan 'Paruh Waktu'.
   bool _sama(String a, String b) {
     final x = a.toLowerCase();
     final y = b.toLowerCase();
@@ -137,14 +123,12 @@ class HomeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Kembalikan filter jenis & bidang ke "Semua" (pencarian tetap).
   void clearCategoryFilters() {
     _selectedFilter = 'Semua';
     _selectedField = 'Semua';
     notifyListeners();
   }
 
-  /// Kosongkan pencarian dan semua filter.
   void resetAll() {
     _searchQuery = '';
     _selectedFilter = 'Semua';

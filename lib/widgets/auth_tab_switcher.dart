@@ -4,7 +4,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 
-/// Tab pilihan (mis. Masuk / Daftar) bergaya segmented control.
 class AuthTabSwitcher extends StatelessWidget {
   const AuthTabSwitcher({
     super.key,

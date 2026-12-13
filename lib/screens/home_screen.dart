@@ -12,7 +12,6 @@ import '../viewmodels/home_view_model.dart';
 import '../services/local_notification_service.dart';
 import '../widgets/state_views.dart';
 
-/// Warna & gaya teks dari Figma (khusus halaman Home).
 class _C {
   _C._();
   static const bg = Color(0xFFF9F9FF);
@@ -66,17 +65,15 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const _filters = ['Semua', 'Magang', 'Paruh Waktu', 'Freelance'];
 
-  // ViewModel memegang state data (daftar, status, pencarian, filter)
   final _repository = JobRepository();
   final _searchController = TextEditingController();
   late final HomeViewModel _vm;
 
-  // Pintasan baca-saja ke state di ViewModel
   ViewStatus get _status => _vm.status;
   List<Job> get _jobs => _vm.jobs;
   String get _errorMessage => _vm.errorMessage;
   String get _selectedFilter => _vm.selectedFilter;
-  String get _selectedField => _vm.selectedField; // FR-02: filter bidang
+  String get _selectedField => _vm.selectedField;
   String get _searchQuery => _vm.searchQuery;
   List<Job> get _filteredJobs => _vm.filteredJobs;
   List<String> get _fieldOptions => _vm.fieldOptions;
@@ -89,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _vm = HomeViewModel(
       repository: _repository,
-      // FR-05: Evaluasi pengingat batas akhir untuk lowongan yang pernah dilihat pengguna
+
       onJobsLoaded: (jobs) => NotifikasiRepository().periksaPengingatBatasAkhir(
         userId: UserSession().currentUserId,
         semuaLowongan: jobs,
@@ -134,20 +131,17 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.pushNamed(context, AppRoutes.profil);
   }
 
-  /// FR-05: Mengetuk notifikasi membuka halaman detail lowongan tersebut.
   Future<void> _openNotifikasiTarget(NotifikasiItem notif) async {
     NotifikasiRepository().tandaiDibaca(notif.id);
     if (_activeBannerNotif?.id == notif.id) {
       setState(() => _activeBannerNotif = null);
     }
 
-    // FR-10: notifikasi status lamaran membuka daftar lamaran
     if (notif.jenis == JenisNotifikasi.statusLamaran) {
       Navigator.pushNamed(context, AppRoutes.lamaranList);
       return;
     }
 
-    // FR-05 & FR-15: notifikasi lowongan membuka detail lowongan
     final cached = _repository.findById(notif.idTujuan);
     Job? job = cached;
     if (job == null) {
@@ -163,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Bangun ulang tampilan setiap kali state di ViewModel berubah
+
     return ListenableBuilder(
       listenable: _vm,
       builder: (context, _) => _buildScaffold(),
@@ -192,7 +186,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Memilih tampilan: loading / error / sukses
   Widget _buildContent() {
     return switch (_status) {
       ViewStatus.loading => const LoadingView(message: 'Memuat lowongan...'),
@@ -342,7 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(
         padding: const EdgeInsets.only(top: 16, bottom: 24),
         children: [
-          // --- Sesuai Preferensi ---
+
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -395,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
           ),
-          // --- Lowongan Terbaru ---
+
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -555,7 +548,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Widget In-App Notification Banner (FR-05)
   Widget _buildInAppNotificationBanner() {
     final notif = _activeBannerNotif;
     if (notif == null) return const SizedBox.shrink();
@@ -653,7 +645,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Modal Notification Center (FR-05, FR-10, FR-15)
   void _showNotificationSheet(BuildContext context) {
     final userId = UserSession().currentUserId;
     showModalBottomSheet(
@@ -674,7 +665,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: Column(
                 children: [
-                  // Handle bar
+
                   Center(
                     child: Container(
                       margin: const EdgeInsets.only(top: 12, bottom: 8),
@@ -686,7 +677,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                  // Header
+
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                     child: Row(
@@ -730,7 +721,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const Divider(height: 1, thickness: 1, color: _C.chip),
 
-                  // Daftar notifikasi
                   Expanded(
                     child: notifs.isEmpty
                         ? Center(
@@ -767,7 +757,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const SizedBox(height: 20),
                                   OutlinedButton.icon(
                                     onPressed: () {
-                                      // Simulasi pengingat batas akhir FR-05
+
                                       final sampleJob = _jobs.isNotEmpty
                                           ? _jobs.firstWhere(
                                               (j) => j.id == '4',
@@ -809,7 +799,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                   ),
 
-                  // Bottom action bar
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                     decoration: const BoxDecoration(
@@ -937,7 +926,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Widget Search Bar (FR-01: Fitur Telusuri Lowongan)
   Widget _buildSearch() {
     final hasQuery = _searchQuery.isNotEmpty;
     return Container(
@@ -986,7 +974,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// FR-02: baris chip filter bidang (IT, Desain, F&B, ...).
   Widget _buildFieldChips() {
     final options = _fieldOptions;
     if (options.length <= 1) return const SizedBox.shrink();
@@ -1026,7 +1013,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// NFR-06: pemberitahuan saat data berasal dari cache (offline).
   Widget _buildOfflineBanner() {
     return Container(
       width: double.infinity,
@@ -1090,7 +1076,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Ikon + warna kotak ikon berdasarkan jenis lowongan.
 (IconData, Color, Color) _styleFor(Job job) {
   return switch (job.type) {
     'Magang' => (Icons.school_outlined, _C.primary, const Color(0xFFDBE1FF)),
@@ -1147,7 +1132,6 @@ class _MatchBadge extends StatelessWidget {
   }
 }
 
-/// Kartu horizontal "Sesuai Preferensi".
 class _PreferenceCard extends StatelessWidget {
   final Job job;
   final int skor;
@@ -1241,7 +1225,6 @@ class _PreferenceCard extends StatelessWidget {
   }
 }
 
-/// Kartu vertikal "Lowongan Terbaru".
 class _JobCard extends StatelessWidget {
   final Job job;
   final VoidCallback onTap;
@@ -1361,7 +1344,6 @@ class _JobCard extends StatelessWidget {
   }
 }
 
-/// Navigasi bawah (3 menu).
 class _BottomNav extends StatelessWidget {
   final VoidCallback? onProfileTap;
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-// Kartu info reusable: tinggi menyesuaikan isi teks, jadi tidak overflow
 class InfoTile extends StatelessWidget {
   final IconData icon;
   final String label;

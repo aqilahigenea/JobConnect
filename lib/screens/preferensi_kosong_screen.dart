@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../routes/app_routes.dart';
 
-/// Halaman Tampilan Preferensi Kosong — sesuai Screenshot 2.
 class PreferensiKosongScreen extends StatelessWidget {
   const PreferensiKosongScreen({super.key});
 
@@ -42,7 +41,7 @@ class PreferensiKosongScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 8),
-              // Ikon Bintang Lingkaran Biru Muda
+
               Center(
                 child: Container(
                   width: 76,
@@ -80,7 +79,6 @@ class PreferensiKosongScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Kotak Keuntungan Menentukan Karirmu
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -131,17 +129,16 @@ class PreferensiKosongScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Tombol Atur Preferensi Sekarang
               SizedBox(
                 height: 48,
                 child: FilledButton(
                   onPressed: () async {
-                    // Buka halaman form preferensi
+
                     final hasil = await Navigator.pushNamed(
                       context,
                       AppRoutes.preferensiForm,
                     );
-                    // Jika preferensi tersimpan, langsung kembali ke profil
+
                     if (hasil != null && context.mounted) {
                       Navigator.pop(context, hasil);
                     }
@@ -164,7 +161,6 @@ class PreferensiKosongScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Bagian Populer Dicari Mahasiswa Lain
               Text(
                 'Populer Dicari Mahasiswa Lain',
                 style: GoogleFonts.inter(

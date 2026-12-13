@@ -19,19 +19,19 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // (1) key untuk Form + controller
+
   final _formKey = GlobalKey<FormState>();
   final _idController = TextEditingController();
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _submitted = false; // true setelah tombol Masuk pernah ditekan
-  final _vm = LoginViewModel(); // logika login + state loading ada di ViewModel
+  bool _submitted = false;
+  final _vm = LoginViewModel();
 
   @override
   void initState() {
     super.initState();
-    // Setelah pernah submit, validasi ulang setiap kali pengguna mengetik
+
     _idController.addListener(_revalidate);
     _passwordController.addListener(_revalidate);
   }
@@ -40,7 +40,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_submitted) _formKey.currentState?.validate();
   }
 
-  // (2) buang controller saat layar ditutup
   @override
   void dispose() {
     _idController.dispose();
@@ -49,7 +48,6 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // (3) dijalankan saat tombol Masuk ditekan
   Future<void> _onLoginPressed() async {
     _submitted = true;
     final isValid = _formKey.currentState?.validate() ?? false;
@@ -58,7 +56,6 @@ class _LoginScreenState extends State<LoginScreen> {
     final identifier = _idController.text.trim();
     final password = _passwordController.text;
 
-    // Semua login lewat JobConnect API. Login dengan NIM (sesi lokal) dihapus.
     if (!identifier.contains('@')) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -171,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
       ),
-      // (4) Form membungkus Column yang berisi field
+
       child: Form(
         key: _formKey,
         child: Column(
@@ -241,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: AppSpacing.lg),
             _buildUtilityRow(),
             const SizedBox(height: AppSpacing.lg),
-            // (6) tombol memanggil _onLoginPressed
+
             ListenableBuilder(
               listenable: _vm,
               builder: (context, _) => PrimaryButton(
@@ -304,8 +301,6 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Pembungkus validasi: menampilkan widget aslinya (tampilan tidak berubah),
-/// lalu pesan error di bawahnya jika validator mengembalikan teks.
 class _ValidatedField extends StatelessWidget {
   final Widget child;
   final String? Function() validator;
