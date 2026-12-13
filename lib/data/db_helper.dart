@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -6,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/job.dart';
 import '../models/lamaran.dart';
+import '../models/preferensi.dart';
 
 /// Pengelola database SQLite lokal (pola Singleton).
 ///
@@ -21,10 +23,11 @@ class DbHelper {
   static final DbHelper db = DbHelper._internal();
 
   static const String _dbName = 'jobconnect.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
 
   static const String tableJobs = 'jobs';
   static const String tableLamaran = 'lamaran';
+  static const String tablePreferensi = 'preferensi';
 
   // Future disimpan (bukan hanya Database) agar pemanggilan bersamaan
   // tidak membuka koneksi dua kali.
@@ -36,7 +39,12 @@ class DbHelper {
     try {
       final dir = await getApplicationDocumentsDirectory();
       final path = p.join(dir.path, _dbName);
-      return await openDatabase(path, version: _dbVersion, onCreate: _createDb);
+      return await openDatabase(
+        path,
+        version: _dbVersion,
+        onCreate: _createDb,
+        onUpgrade: _onUpgrade,
+      );
     } catch (_) {
       _opening = null; // izinkan percobaan ulang pada pemanggilan berikutnya
       rethrow;
@@ -93,6 +101,26 @@ class DbHelper {
         dok_size INTEGER,
         status TEXT NOT NULL,
         tanggal_pengajuan INTEGER NOT NULL
+      )
+    ''');
+    await _createPreferensiTable(db);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _createPreferensiTable(db);
+    }
+  }
+
+  Future<void> _createPreferensiTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tablePreferensi (
+        user_id TEXT PRIMARY KEY,
+        nama_pengguna TEXT NOT NULL,
+        program_studi TEXT NOT NULL,
+        jenis_pekerjaan TEXT NOT NULL,
+        bidang_minat TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
       )
     ''');
   }
@@ -175,6 +203,62 @@ class DbHelper {
   }
 
   // ---------------------------------------------------------------------------
+  // Preferensi
+  // ---------------------------------------------------------------------------
+
+  /// Simpan atau perbarui preferensi pengguna di SQLite.
+  Future<void> savePreferensi(Preferensi preferensi) async {
+    final db = await database;
+    await db.insert(
+      tablePreferensi,
+      {
+        'user_id': preferensi.userId,
+        'nama_pengguna': preferensi.namaPengguna,
+        'program_studi': preferensi.programStudi,
+        'jenis_pekerjaan': jsonEncode(preferensi.jenisPekerjaan),
+        'bidang_minat': jsonEncode(preferensi.bidangMinat),
+        'updated_at': preferensi.updatedAt.millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// Baca preferensi milik [userId] dari SQLite.
+  Future<Preferensi?> getPreferensi(String userId) async {
+    final db = await database;
+    final rows = await db.query(
+      tablePreferensi,
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final r = rows.first;
+    return Preferensi(
+      userId: r['user_id'] as String,
+      namaPengguna: r['nama_pengguna'] as String,
+      programStudi: r['program_studi'] as String,
+      jenisPekerjaan: List<String>.from(
+        jsonDecode(r['jenis_pekerjaan'] as String) as List,
+      ),
+      bidangMinat: List<String>.from(
+        jsonDecode(r['bidang_minat'] as String) as List,
+      ),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(r['updated_at'] as int),
+    );
+  }
+
+  /// Hapus preferensi milik [userId] dari SQLite.
+  Future<void> deletePreferensi(String userId) async {
+    final db = await database;
+    await db.delete(
+      tablePreferensi,
+      where: 'user_id = ?',
+      whereArgs: [userId],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // Umum
   // ---------------------------------------------------------------------------
 
@@ -184,6 +268,7 @@ class DbHelper {
     await db.transaction((txn) async {
       await txn.delete(tableJobs);
       await txn.delete(tableLamaran);
+      await txn.delete(tablePreferensi);
     });
   }
 }

@@ -50,7 +50,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
     _muatData();
   }
 
-  Future<void> _logout() async {
+   Future<void> _logout() async {
     final yakin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -74,21 +74,25 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
 
     if (yakin != true || !mounted) return;
+    // Ambil Navigator sebelum ada await, agar tidak memakai context setelah async gap
+    final navigator = Navigator.of(context);
 
     // Hapus data lokal (SQLite) milik pengguna sebelumnya
     try {
       await DbHelper.db.clearAll();
+    } catch (_) {}
+    // Hapus baris preferensi pengguna ini dari SQLite (sebelum sesi dihapus)
+    try {
+      await PreferensiRepository().clearCache();
     } catch (_) {}
     if (!mounted) return;
     // Bersihkan data pengguna sebelumnya sebelum sesi dihapus
     LamaranRepository.clearCache();
     LowonganDilihatRepository().reset();
     NotifikasiRepository().reset();
-    PreferensiRepository().clearCache();
     UserSession().logout();
     // Kembali ke route login dan hapus riwayat navigasi sebelumnya.
-    Navigator.of(context)
-        .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+    navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
   Future<void> _hapusPreferensi() async {
