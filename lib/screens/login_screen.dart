@@ -25,7 +25,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _rememberMe = false;
   bool _submitted = false; // true setelah tombol Masuk pernah ditekan
   final _vm = LoginViewModel(); // logika login + state loading ada di ViewModel
 
@@ -281,30 +280,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildUtilityRow() {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Row(
-          children: [
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: Checkbox(
-                value: _rememberMe,
-                onChanged: (value) =>
-                    setState(() => _rememberMe = value ?? false),
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
-                activeColor: AppColors.primaryButton,
-                side: const BorderSide(color: AppColors.checkboxBorder),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(2.5),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text('Ingat Saya', style: AppTextStyles.checkboxLabel),
-          ],
-        ),
         GestureDetector(
           onTap: _goToForgotPassword,
           child: Text('Lupa Kata Sandi?', style: AppTextStyles.link),

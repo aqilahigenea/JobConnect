@@ -223,8 +223,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  _preferensi?.programStudi ??
-                      PreferensiRepository.defaultProdi,
+                  _preferensi?.programStudi ?? '-',
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     color: const Color(0xFF64748B),
