@@ -14,16 +14,13 @@ const errorHandler = require('./src/middleware/errorHandler');
 
 const app = express();
 
-// Middleware global
 app.use(cors());
 app.use(express.json());
 
-// Endpoint dasar untuk memeriksa server hidup
 app.get('/', (req, res) => {
   res.json({ status: 'ok', service: 'JobConnect API' });
 });
 
-// Daftarkan semua grup route
 app.use('/auth', authRoutes);
 app.use('/', jobsRoutes);
 app.use('/applications', applicationsRoutes);
@@ -32,12 +29,10 @@ app.use('/notifications', notificationsRoutes);
 app.use('/employer', employerRoutes);
 app.use('/devices', devicesRoutes);
 
-// Handler 404 untuk endpoint yang tidak dikenali
 app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint tidak ditemukan' });
 });
 
-// Error handler terpusat
 app.use(errorHandler);
 
 module.exports = app;

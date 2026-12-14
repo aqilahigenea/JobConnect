@@ -179,7 +179,8 @@ class ApiService {
         final request = http.Request(method, uri)..headers.addAll(headers);
         streamed = await _client.send(request).timeout(_timeout);
       }
-      final response = await http.Response.fromStream(streamed);
+      final response =
+          await http.Response.fromStream(streamed).timeout(_timeout);
       return _decodeObject(response);
     } on ApiException {
       rethrow;
@@ -353,16 +354,10 @@ class ApiService {
     return const [];
   }
 
-  // ---------------------------------------------------------------------------
-  // Push notification (FCM) – token perangkat
-  // ---------------------------------------------------------------------------
-
-  /// POST /devices – daftarkan token FCM perangkat untuk pengguna yang login.
   Future<Map<String, dynamic>> registerDevice(String token, String fcmToken) {
     return _request('POST', '/devices', token: token, jsonBody: {'token': fcmToken});
   }
 
-  /// DELETE /devices – lepas token FCM perangkat saat logout.
   Future<Map<String, dynamic>> unregisterDevice(String token, String fcmToken) {
     return _request('DELETE', '/devices', token: token, jsonBody: {'token': fcmToken});
   }

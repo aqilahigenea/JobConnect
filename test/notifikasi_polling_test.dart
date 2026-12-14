@@ -6,7 +6,9 @@ import 'package:http/testing.dart';
 import 'package:job_connect/data/lowongan_dilihat_repository.dart';
 import 'package:job_connect/data/notifikasi_repository.dart';
 import 'package:job_connect/data/user_session.dart';
+import 'package:job_connect/domain/use_cases/check_deadline_reminders_use_case.dart';
 import 'package:job_connect/models/job.dart';
+import 'package:job_connect/models/notifikasi.dart';
 import 'package:job_connect/services/api_service.dart';
 import 'package:job_connect/services/local_notification_service.dart';
 
@@ -55,14 +57,18 @@ void main() {
       'dan NTF-SIM- tetap dipertahankan',
       () async {
         final pushCalls = <Map<String, dynamic>>[];
-        localNotif.setTestShowPushHandler((id, title, body, jobId) async {
+        final sub = repo.onNotifikasiBaru.listen((n) {
+          if (n.jenis == JenisNotifikasi.pengingatBatasAkhir) return;
           pushCalls.add({
-            'id': id,
-            'title': title,
-            'body': body,
-            'jobId': jobId,
+            'id': n.id.hashCode & 0x7fffffff,
+            'title': n.judul,
+            'body': n.pesan,
+            'jobId': n.jenis == JenisNotifikasi.statusLamaran
+                ? 'lamaran'
+                : n.idTujuan,
           });
         });
+        addTearDown(sub.cancel);
         localNotif.setTestShowHandler((job, title, body) async {});
 
         List<Map<String, dynamic>> serverRows = [
@@ -98,13 +104,11 @@ void main() {
           email: 'uji@unand.ac.id',
         );
 
-        // Tambahkan notifikasi demo lokal (NTF-SIM-)
         repo.simulasiPengingatBatasAkhir(
           userId: UserSession().currentUserId,
           job: _makeJob(id: 'sim-1'),
         );
 
-        // 1. Pemuatan pertama (_initialLoadDone = false): tidak ada showPush sama sekali
         await repo.sinkronkan(force: true);
         expect(pushCalls, isEmpty);
         expect(
@@ -114,11 +118,9 @@ void main() {
           isTrue,
         );
 
-        // 2. Sinkronisasi kedua dengan data yang sama: tidak ada showPush
         await repo.sinkronkan(force: true);
         expect(pushCalls, isEmpty);
 
-        // 3. Tambah 1 notifikasi status_lamaran baru + 1 pengingat_deadline baru
         serverRows = [
           ...serverRows,
           {
@@ -142,16 +144,15 @@ void main() {
         ];
 
         await repo.sinkronkan(force: true);
-        // Hanya lowongan_baru (id=2) yang memicu showPush; pengingat_deadline tidak
+        await Future<void>.delayed(Duration.zero);
+
         expect(pushCalls, hasLength(1));
         expect(pushCalls.first['title'], 'Lowongan Baru Cocok');
         expect(pushCalls.first['jobId'], 'job-2');
 
-        // 4. Sinkronisasi berikutnya dengan daftar sama: tidak memicu showPush lagi
         await repo.sinkronkan(force: true);
         expect(pushCalls, hasLength(1));
 
-        // 5. NTF-SIM- tetap dipertahankan setelah sinkronisasi
         expect(
           repo
               .getNotifikasi(UserSession().currentUserId)
@@ -162,7 +163,7 @@ void main() {
     );
   });
 
-  group('NotifikasiRepository.periksaPengingatBatasAkhir (FR-05)', () {
+  group('CheckDeadlineRemindersUseCase (FR-05)', () {
     test('(a) lowongan yang belum pernah dilihat tidak memicu pengingat', () {
       var shownCount = 0;
       localNotif.setTestShowHandler((_, _, _) async {
@@ -175,7 +176,7 @@ void main() {
         deadlineDate: now.add(const Duration(hours: 12)),
       );
 
-      repo.periksaPengingatBatasAkhir(
+      CheckDeadlineRemindersUseCase(notifikasiRepo: repo).execute(
         userId: 'user-a',
         semuaLowongan: [job],
         waktuSekarang: now,
@@ -202,7 +203,7 @@ void main() {
           jobId: job.id,
         );
 
-        repo.periksaPengingatBatasAkhir(
+        CheckDeadlineRemindersUseCase(notifikasiRepo: repo).execute(
           userId: 'user-b',
           semuaLowongan: [job],
           waktuSekarang: now,
@@ -231,16 +232,16 @@ void main() {
           jobId: job.id,
         );
 
-        // Pemanggilan pertama -> memicu tepat 1 pengingat
-        repo.periksaPengingatBatasAkhir(
+        final useCase = CheckDeadlineRemindersUseCase(notifikasiRepo: repo);
+
+        useCase.execute(
           userId: 'user-c',
           semuaLowongan: [job],
           waktuSekarang: now,
         );
         expect(shownCount, 1);
 
-        // Pemanggilan kedua -> tidak memicu pengingat kedua
-        repo.periksaPengingatBatasAkhir(
+        useCase.execute(
           userId: 'user-c',
           semuaLowongan: [job],
           waktuSekarang: now,

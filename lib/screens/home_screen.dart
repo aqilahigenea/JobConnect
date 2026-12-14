@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-import '../data/job_repository.dart';
-import '../data/notifikasi_repository.dart';
-import '../data/user_session.dart';
 import '../models/job.dart';
 import '../main.dart';
 import '../models/notifikasi.dart';
@@ -65,7 +62,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const _filters = ['Semua', 'Magang', 'Paruh Waktu', 'Freelance'];
 
-  final _repository = JobRepository();
   final _searchController = TextEditingController();
   late final HomeViewModel _vm;
 
@@ -84,24 +80,17 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _vm = HomeViewModel(
-      repository: _repository,
-
-      onJobsLoaded: (jobs) => NotifikasiRepository().periksaPengingatBatasAkhir(
-        userId: UserSession().currentUserId,
-        semuaLowongan: jobs,
-      ),
-    );
+    _vm = HomeViewModel();
     _loadJobs();
     _listenToNotifications();
-    pushNotificationService.registerDevice();
+    appCoordinator.registerDeviceIfAuthenticated();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       LocalNotificationService().requestPermissionIfNeeded();
     });
   }
 
   void _listenToNotifications() {
-    _notifSub = NotifikasiRepository().onNotifikasiBaru.listen((notif) {
+    _notifSub = _vm.onNotifikasiBaru.listen((notif) {
       if (!mounted) return;
       setState(() {
         _activeBannerNotif = notif;
@@ -132,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openNotifikasiTarget(NotifikasiItem notif) async {
-    NotifikasiRepository().tandaiDibaca(notif.id);
+    _vm.tandaiDibaca(notif.id);
     if (_activeBannerNotif?.id == notif.id) {
       setState(() => _activeBannerNotif = null);
     }
@@ -142,15 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final cached = _repository.findById(notif.idTujuan);
-    Job? job = cached;
-    if (job == null) {
-      try {
-        job = await JobRepository().fetchJobDetail(notif.idTujuan);
-      } catch (_) {
-        job = null;
-      }
-    }
+    final job = await _vm.findJobByIdOrFetch(notif.idTujuan);
     if (!mounted || job == null) return;
     _openDetail(job);
   }
@@ -175,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _buildSearch(),
             _buildChips(),
             _buildFieldChips(),
-            if (JobRepository.lastLoadFromCache) _buildOfflineBanner(),
+            if (_vm.lastLoadFromCache) _buildOfflineBanner(),
             Expanded(child: _buildContent()),
           ],
         ),
@@ -449,7 +430,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    UserSession().displayInitial,
+                    _vm.displayInitial,
                     style: _inter(18, FontWeight.w600, _C.primary),
                   ),
                 ),
@@ -476,7 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Halo, ${UserSession().displayName} 👋',
+                  Text('Halo, ${_vm.displayName} 👋',
                       style: _heading),
                   Text(
                     'Temukan peluang kariermu hari ini',
@@ -490,10 +471,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           ValueListenableBuilder<List<NotifikasiItem>>(
-            valueListenable: NotifikasiRepository().notifikasiNotifier,
+            valueListenable: _vm.notifikasiNotifier,
             builder: (context, _, _) {
-              final unreadCount = NotifikasiRepository()
-                  .getUnreadCount(UserSession().currentUserId);
+              final unreadCount = _vm.getUnreadCount();
               return InkWell(
                 onTap: () => _showNotificationSheet(context),
                 borderRadius: BorderRadius.circular(12),
@@ -646,7 +626,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showNotificationSheet(BuildContext context) {
-    final userId = UserSession().currentUserId;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -654,8 +633,8 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            final notifs = NotifikasiRepository().getNotifikasi(userId);
-            final unread = NotifikasiRepository().getUnreadCount(userId);
+            final notifs = _vm.getNotifikasi();
+            final unread = _vm.getUnreadCount();
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.75,
@@ -707,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         if (notifs.isNotEmpty)
                           TextButton(
                             onPressed: () {
-                              NotifikasiRepository().tandaiSemuaDibaca(userId);
+                              _vm.tandaiSemuaDibaca();
                               setSheetState(() {});
                               setState(() {});
                             },
@@ -765,11 +744,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                             )
                                           : null;
                                       if (sampleJob != null) {
-                                        NotifikasiRepository()
-                                            .simulasiPengingatBatasAkhir(
-                                          userId: userId,
-                                          job: sampleJob,
-                                          sisaJam: 18,
+                                        _vm.simulasiPengingatBatasAkhir(
+                                          sampleJob,
                                         );
                                         setSheetState(() {});
                                         setState(() {});

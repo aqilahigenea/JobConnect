@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../data/lamaran_repository.dart';
 import '../models/lamaran.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_colors.dart';
+import '../viewmodels/lamaran_view_model.dart';
 import '../widgets/state_views.dart';
 import '../widgets/status_badge.dart';
 
@@ -16,11 +16,11 @@ class LamaranListScreen extends StatefulWidget {
 }
 
 class _LamaranListScreenState extends State<LamaranListScreen> {
-  final _repository = LamaranRepository();
+  final _vm = LamaranListViewModel();
 
-  bool _isLoading = true;
-  String? _errorMessage;
-  List<Lamaran> _lamaranList = [];
+  bool get _isLoading => _vm.isLoading;
+  String? get _errorMessage => _vm.errorMessage;
+  List<Lamaran> get _lamaranList => _vm.lamaranList;
 
   @override
   void initState() {
@@ -28,23 +28,15 @@ class _LamaranListScreenState extends State<LamaranListScreen> {
     _muat();
   }
 
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
+
   Future<void> _muat() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-    try {
-      final hasil = await _repository.fetchAll();
-      if (!mounted) return;
-      setState(() => _lamaranList = hasil);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    await _vm.load();
+    if (mounted) setState(() {});
   }
 
   void _snack(String message) {

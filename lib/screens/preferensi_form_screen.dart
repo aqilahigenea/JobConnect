@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../data/preferensi_repository.dart';
-import '../data/user_session.dart';
 import '../models/preferensi.dart';
+import '../viewmodels/preferensi_view_model.dart';
 
 class PreferensiFormScreen extends StatefulWidget {
   const PreferensiFormScreen({super.key});
@@ -13,7 +12,7 @@ class PreferensiFormScreen extends StatefulWidget {
 }
 
 class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
-  final _repository = PreferensiRepository();
+  final _vm = PreferensiViewModel();
 
   static const _jobTypeOptions = [
     (
@@ -45,10 +44,9 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
     'Operasional & Logistik',
   ];
 
-  final Set<String> _selectedJobTypes = {};
-  final Set<String> _selectedInterests = {};
-
-  bool _isSaving = false;
+  Set<String> get _selectedJobTypes => _vm.selectedJobTypes;
+  Set<String> get _selectedInterests => _vm.selectedInterests;
+  bool get _isSaving => _vm.isSaving;
 
   @override
   void initState() {
@@ -56,44 +54,34 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
     _loadExisting();
   }
 
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadExisting() async {
-    final existing = await _repository.getPreferensi();
-    if (existing != null && mounted) {
-      setState(() {
-        _selectedJobTypes.addAll(existing.jenisPekerjaan);
-        _selectedInterests.addAll(existing.bidangMinat);
-      });
-    }
+    await _vm.loadExisting();
+    if (mounted) setState(() {});
   }
 
   void _toggleJobType(String title) {
     setState(() {
-      if (_selectedJobTypes.contains(title)) {
-        _selectedJobTypes.remove(title);
-      } else {
-        _selectedJobTypes.add(title);
-      }
+      _vm.toggleJobType(title);
     });
   }
 
   void _toggleInterest(String interest) {
     setState(() {
-      if (_selectedInterests.contains(interest)) {
-        _selectedInterests.remove(interest);
-      } else {
-        if (_selectedInterests.length >= 5) {
-          _snack('Maksimal 5 bidang yang dapat dipilih.');
-          return;
-        }
-        _selectedInterests.add(interest);
+      if (!_vm.toggleInterest(interest)) {
+        _snack('Maksimal 5 bidang yang dapat dipilih.');
       }
     });
   }
 
   void _resetPilihan() {
     setState(() {
-      _selectedJobTypes.clear();
-      _selectedInterests.clear();
+      _vm.resetPilihan();
     });
     _snack('Pilihan berhasil direset.');
   }
@@ -114,15 +102,12 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
       return;
     }
 
-    setState(() => _isSaving = true);
+    setState(() {});
 
     try {
-      final saved = await _repository.simpanPreferensi(
-        jenisPekerjaan: _selectedJobTypes.toList(),
-        bidangMinat: _selectedInterests.toList(),
-      );
+      final saved = await _vm.savePreferensi();
 
-      if (!mounted) return;
+      if (!mounted || saved == null) return;
 
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -138,7 +123,7 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
       if (!mounted) return;
       _snack(e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) setState(() {});
     }
   }
 
@@ -267,7 +252,7 @@ class _PreferensiFormScreenState extends State<PreferensiFormScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Halo, ${UserSession().fullName} (Sistem Informasi). '
+                  'Halo, ${_vm.fullName} (Sistem Informasi). '
                   'Atur preferensi pekerjaanmu agar JobConnect menampilkan lowongan yang paling relevan.',
                   style: GoogleFonts.inter(
                     fontSize: 12,

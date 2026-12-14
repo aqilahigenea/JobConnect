@@ -4,6 +4,7 @@ import 'package:job_connect/data/job_repository.dart';
 import 'package:job_connect/data/lowongan_dilihat_repository.dart';
 import 'package:job_connect/data/notifikasi_repository.dart';
 import 'package:job_connect/data/user_session.dart';
+import 'package:job_connect/domain/use_cases/check_deadline_reminders_use_case.dart';
 import 'package:job_connect/models/job.dart';
 import 'package:job_connect/models/notifikasi.dart';
 import 'package:job_connect/routes/app_routes.dart';
@@ -88,7 +89,7 @@ void main() {
       final notifRepo = NotifikasiRepository();
       const userId = '2411521005';
 
-      final generated = notifRepo.periksaPengingatBatasAkhir(
+      final generated = CheckDeadlineRemindersUseCase().execute(
         userId: userId,
         semuaLowongan: [jobClosingSoon],
         waktuSekarang: now,
@@ -107,7 +108,7 @@ void main() {
       LowonganDilihatRepository()
           .catatDilihat(userId: userId, jobId: jobClosingSoon.id);
 
-      final generated = notifRepo.periksaPengingatBatasAkhir(
+      final generated = CheckDeadlineRemindersUseCase().execute(
         userId: userId,
         semuaLowongan: [jobClosingSoon, jobClosingFar],
         waktuSekarang: now,
@@ -123,7 +124,7 @@ void main() {
       final notifRepo = NotifikasiRepository();
       const userId = '2411521005';
 
-      final notif = notifRepo.simulasiPengingatBatasAkhir(
+      final notif = CheckDeadlineRemindersUseCase().simulate(
         userId: userId,
         job: jobClosingSoon,
         sisaJam: 18,
@@ -167,7 +168,7 @@ void main() {
         notifiedBody = body;
       });
 
-      NotifikasiRepository().simulasiPengingatBatasAkhir(
+      CheckDeadlineRemindersUseCase().simulate(
         userId: '2411521005',
         job: jobClosingSoon,
       );

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../data/lamaran_repository.dart';
 import '../models/cv_document.dart';
 import '../models/lamaran.dart';
 import '../routes/app_routes.dart';
+import '../viewmodels/lamaran_view_model.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../widgets/status_badge.dart';
@@ -46,18 +46,24 @@ class LamaranDetailScreen extends StatefulWidget {
 
 class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
 
-  late Lamaran _lamaran;
+  late final LamaranDetailViewModel _vm;
+  Lamaran get _lamaran => _vm.lamaran;
 
   String? _hasilUntukDaftar;
 
-  final _repository = LamaranRepository();
-  bool _isProcessing = false;
-  bool _simulateError = false;
+  bool get _isProcessing => _vm.isProcessing;
+  bool get _simulateError => _vm.simulateError;
 
   @override
   void initState() {
     super.initState();
-    _lamaran = widget.lamaran;
+    _vm = LamaranDetailViewModel(initialLamaran: widget.lamaran);
+  }
+
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
   }
 
   void _snack(String message) {
@@ -80,7 +86,7 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
     if (!mounted || hasil == null) return;
 
     setState(() {
-      _lamaran = hasil;
+      _vm.updateLamaran(hasil);
       _hasilUntukDaftar = 'Lamaran "${hasil.jobTitle}" berhasil diperbarui.';
     });
     _snack('Perubahan lamaran berhasil disimpan.');
@@ -100,23 +106,20 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
     );
     if (yakin != true || !mounted) return;
 
-    setState(() => _isProcessing = true);
+    setState(() {});
     try {
-      await _repository.delete(_lamaran.id, simulateError: _simulateError);
+      await _vm.deleteLamaran(simulateError: _simulateError);
       if (!mounted) return;
 
       Navigator.pop<String>(
         context,
         'Lamaran "${_lamaran.jobTitle}" berhasil dibatalkan.',
       );
-    } on LamaranException catch (e) {
-      if (!mounted) return;
-      _snack(e.message);
     } catch (e) {
       if (!mounted) return;
       _snack(e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) setState(() => _isProcessing = false);
+      if (mounted) setState(() {});
     }
   }
 
@@ -184,7 +187,7 @@ class _LamaranDetailScreenState extends State<LamaranDetailScreen> {
               size: 20, color: AppColors.textSecondary),
           onSelected: (value) {
             if (value == 'error') {
-              setState(() => _simulateError = !_simulateError);
+              setState(() => _vm.toggleSimulateError());
               _snack(_simulateError
                   ? 'Mode simulasi gagal membatalkan: AKTIF'
                   : 'Mode simulasi gagal membatalkan: nonaktif');

@@ -1,8 +1,12 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/auth_repository.dart';
 import '../data/job_repository.dart';
+import '../data/notifikasi_repository.dart';
 import '../data/preferensi_repository.dart';
+import '../domain/use_cases/check_deadline_reminders_use_case.dart';
 import '../models/job.dart';
+import '../models/notifikasi.dart';
 import '../models/preferensi.dart';
 
 enum ViewStatus { loading, success, error }
@@ -10,11 +14,24 @@ enum ViewStatus { loading, success, error }
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
     JobRepository? repository,
+    PreferensiRepository? preferensiRepository,
+    NotifikasiRepository? notifikasiRepository,
+    AuthRepository? authRepository,
+    CheckDeadlineRemindersUseCase? checkDeadlineUseCase,
     this.onJobsLoaded,
     this.simulateError = false,
-  }) : _repository = repository ?? JobRepository();
+  })  : _repository = repository ?? JobRepository(),
+        _preferensiRepo = preferensiRepository ?? PreferensiRepository(),
+        _notifikasiRepo = notifikasiRepository ?? NotifikasiRepository(),
+        _authRepo = authRepository ?? AuthRepository(),
+        _checkDeadlineUseCase =
+            checkDeadlineUseCase ?? CheckDeadlineRemindersUseCase();
 
   final JobRepository _repository;
+  final PreferensiRepository _preferensiRepo;
+  final NotifikasiRepository _notifikasiRepo;
+  final AuthRepository _authRepo;
+  final CheckDeadlineRemindersUseCase _checkDeadlineUseCase;
 
   final void Function(List<Job> jobs)? onJobsLoaded;
 
@@ -38,6 +55,45 @@ class HomeViewModel extends ChangeNotifier {
   String get selectedFilter => _selectedFilter;
   String get selectedField => _selectedField;
 
+  String get currentUserId => _authRepo.currentUserId;
+  bool get isApiAuthenticated => _authRepo.isApiAuthenticated;
+  String get displayName => _authRepo.displayName;
+  String get displayInitial => _authRepo.displayInitial;
+  bool get lastLoadFromCache => JobRepository.lastLoadFromCache;
+
+  ValueListenable<List<NotifikasiItem>> get notifikasiNotifier =>
+      _notifikasiRepo.notifikasiNotifier;
+  Stream<NotifikasiItem> get onNotifikasiBaru =>
+      _notifikasiRepo.onNotifikasiBaru;
+
+  List<NotifikasiItem> getNotifikasi() =>
+      _notifikasiRepo.getNotifikasi(_authRepo.currentUserId);
+
+  int getUnreadCount() =>
+      _notifikasiRepo.getUnreadCount(_authRepo.currentUserId);
+
+  void tandaiDibaca(String id) => _notifikasiRepo.tandaiDibaca(id);
+
+  void tandaiSemuaDibaca() =>
+      _notifikasiRepo.tandaiSemuaDibaca(_authRepo.currentUserId);
+
+  void simulasiPengingatBatasAkhir(Job job) {
+    _checkDeadlineUseCase.simulate(
+      userId: _authRepo.currentUserId,
+      job: job,
+    );
+  }
+
+  Future<Job?> findJobByIdOrFetch(String jobId) async {
+    Job? job = _repository.findById(jobId);
+    if (job == null && _authRepo.isApiAuthenticated) {
+      try {
+        job = await _repository.fetchJobDetail(jobId);
+      } catch (_) {}
+    }
+    return job;
+  }
+
   List<Job> get filteredJobs => _repository.filterJobs(
         source: _jobs,
         query: _searchQuery,
@@ -56,7 +112,7 @@ class HomeViewModel extends ChangeNotifier {
 
   Future<void> loadPreferensi() async {
     try {
-      _preferensi = await PreferensiRepository().getPreferensi();
+      _preferensi = await _preferensiRepo.getPreferensi();
     } catch (_) {
       _preferensi = null;
     }
@@ -99,6 +155,10 @@ class HomeViewModel extends ChangeNotifier {
       notifyListeners();
       await loadPreferensi();
       if (_disposed) return;
+      _checkDeadlineUseCase.execute(
+        userId: _authRepo.currentUserId,
+        semuaLowongan: result,
+      );
       onJobsLoaded?.call(result);
     } catch (e) {
       if (_disposed) return;

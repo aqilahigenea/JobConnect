@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../data/lamaran_repository.dart';
 import '../models/cv_document.dart';
 import '../models/lamaran.dart';
-import '../services/cv_picker.dart';
+import '../viewmodels/lamaran_view_model.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../utils/lamaran_validators.dart';
@@ -50,15 +49,15 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
   late final TextEditingController _emailController;
   late final TextEditingController _hpController;
   late final TextEditingController _pesanController;
-  final _repository = LamaranRepository();
+  final _vm = LamaranFormViewModel();
 
   late CvDocument _cv;
   CvDocument? _extra;
   String? _cvError;
   String? _extraError;
-  bool _isSubmitting = false;
-  String? _errorMessage;
-  bool _simulateError = false;
+  bool get _isSubmitting => _vm.isSubmitting;
+  String? get _errorMessage => _vm.errorMessage;
+  bool get _simulateError => _vm.simulateError;
 
   bool get _readOnly => !widget.lamaran.bisaDiubah;
 
@@ -90,6 +89,7 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
     _emailController.dispose();
     _hpController.dispose();
     _pesanController.dispose();
+    _vm.dispose();
     super.dispose();
   }
 
@@ -119,7 +119,7 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
   Future<void> _pickCv() async {
     if (_isSubmitting) return;
     try {
-      final doc = await CvPicker.pickCv();
+      final doc = await _vm.pickCv();
       if (!mounted || doc == null) return;
       setState(() {
         _cv = doc;
@@ -134,7 +134,7 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
   Future<void> _pickExtra() async {
     if (_isSubmitting) return;
     try {
-      final doc = await CvPicker.pickCv();
+      final doc = await _vm.pickCv();
       if (!mounted || doc == null) return;
       setState(() {
         _extra = doc;
@@ -169,35 +169,23 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
       return;
     }
 
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
+    setState(() {});
 
-    try {
-      final hasil = await _repository.update(
-        id: widget.lamaran.id,
-        namaPelamar: _namaController.text.trim(),
-        email: _emailController.text.trim(),
-        noHp: _hpController.text.trim(),
-        pesan: _pesanController.text.trim(),
-        cv: _cv,
-        dokumenTambahan: _extra,
-        simulateError: _simulateError,
-      );
-      if (!mounted) return;
-
+    final hasil = await _vm.update(
+      id: widget.lamaran.id,
+      namaPelamar: _namaController.text.trim(),
+      email: _emailController.text.trim(),
+      noHp: _hpController.text.trim(),
+      pesan: _pesanController.text.trim(),
+      cv: _cv,
+      dokumenTambahan: _extra,
+      simulateError: _simulateError,
+    );
+    if (!mounted) return;
+    if (hasil != null) {
       Navigator.pop<Lamaran>(context, hasil);
-    } on LamaranException catch (e) {
-      if (!mounted) return;
-      setState(() => _errorMessage = e.message);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+    } else {
+      setState(() {});
     }
   }
 
@@ -282,7 +270,7 @@ class _LamaranEditScreenState extends State<LamaranEditScreen> {
                   padding: EdgeInsets.zero,
                   onSelected: (value) {
                     if (value == 'error') {
-                      setState(() => _simulateError = !_simulateError);
+                      setState(() => _vm.toggleSimulateError());
                       _snack(_simulateError
                           ? 'Mode simulasi gagal menyimpan: AKTIF'
                           : 'Mode simulasi gagal menyimpan: nonaktif');

@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
 
-import '../data/user_session.dart';
+import '../data/auth_repository.dart';
 import '../services/api_service.dart';
 
 class LoginViewModel extends ChangeNotifier {
-  LoginViewModel({ApiService? api}) : _api = api ?? ApiService();
+  LoginViewModel({AuthRepository? authRepository})
+      : _authRepository = authRepository ?? AuthRepository();
 
-  final ApiService _api;
+  final AuthRepository _authRepository;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -25,18 +26,7 @@ class LoginViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _api.login(email: identifier, password: password);
-
-      final token = result['token']?.toString() ?? '';
-      final user = result['user'] as Map<String, dynamic>?;
-      UserSession().setAuthSession(
-        token: token,
-        email: user?['email']?.toString() ?? identifier,
-        name: user?['nama']?.toString(),
-        apiUserId: user?['id'] is int
-            ? user!['id'] as int
-            : int.tryParse(user?['id']?.toString() ?? ''),
-      );
+      await _authRepository.login(email: identifier, password: password);
       return true;
     } on ApiException catch (e) {
       _errorMessage = e.message;

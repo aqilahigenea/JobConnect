@@ -2,15 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../data/job_repository.dart';
-import '../data/lowongan_dilihat_repository.dart';
-import '../data/notifikasi_repository.dart';
-import '../data/user_session.dart';
 import '../models/job.dart';
 import '../models/lamaran.dart';
 import '../routes/app_routes.dart';
 import '../services/location_service.dart';
 import '../services/route_service.dart';
+import '../viewmodels/detail_view_model.dart';
 
 const _bg = Color(0xFFF9F9FF);
 const _ink = Color(0xFF111C2D);
@@ -32,42 +29,26 @@ class DetailScreen extends StatefulWidget {
 }
 
 class _DetailScreenState extends State<DetailScreen> {
-  late Job _job;
-  Job get item => _job;
+  late final DetailViewModel _vm;
+  Job get item => _vm.job;
 
   @override
   void initState() {
     super.initState();
-    _job = widget.item;
-
-    final userId = UserSession().currentUserId;
-    LowonganDilihatRepository().catatDilihat(
-      userId: userId,
-      jobId: item.id,
-    );
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      NotifikasiRepository().periksaPengingatBatasAkhir(
-        userId: userId,
-        semuaLowongan: [item],
-      );
-    });
-
+    _vm = DetailViewModel(initialJob: widget.item);
+    _vm.recordViewedAndCheckDeadline();
     _loadFullJobDetail();
   }
 
-  Future<void> _loadFullJobDetail() async {
-    if (!UserSession().isApiAuthenticated) return;
-    try {
-      final detailed = await JobRepository().fetchJobDetail(_job.id);
-      if (mounted && detailed != null) {
-        setState(() {
-          _job = detailed;
-        });
-      }
-    } catch (_) {
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
 
-    }
+  Future<void> _loadFullJobDetail() async {
+    await _vm.loadFullDetail();
+    if (mounted) setState(() {});
   }
 
   Future<void> _lamarPekerjaan() async {
@@ -667,7 +648,7 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
           const SizedBox(height: 14),
 
-          _InteractiveLocationMap(item: item),
+          _InteractiveLocationMap(item: item, vm: _vm),
         ],
       ),
     );
@@ -921,8 +902,9 @@ class _MetaTile extends StatelessWidget {
 
 class _InteractiveLocationMap extends StatefulWidget {
   final Job item;
+  final DetailViewModel vm;
 
-  const _InteractiveLocationMap({required this.item});
+  const _InteractiveLocationMap({required this.item, required this.vm});
 
   @override
   State<_InteractiveLocationMap> createState() =>
@@ -935,10 +917,10 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
   bool _showTooltip = true;
   double _currentZoom = 15.0;
 
-  bool _isLoadingLocation = true;
-  bool _isLoadingRoute = false;
-  LocationResult? _locationResult;
-  RouteResult? _routeResult;
+  bool get _isLoadingLocation => widget.vm.isLoadingLocation;
+  bool get _isLoadingRoute => widget.vm.isLoadingRoute;
+  LocationResult? get _locationResult => widget.vm.locationResult;
+  RouteResult? get _routeResult => widget.vm.routeResult;
 
   @override
   void initState() {
@@ -955,8 +937,6 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
         oldWidget.item.isRemote != widget.item.isRemote;
     if (coordsChanged) {
       if (widget.item.isRemote) {
-        _routeResult = null;
-        _isLoadingRoute = false;
         _fitCameraToContent();
       } else if (_userPosition != null) {
         _loadRoute(_userPosition!);
@@ -985,38 +965,22 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
   }
 
   Future<void> _loadLocationAndRoute() async {
-    setState(() {
-      _isLoadingLocation = true;
-      _routeResult = null;
-    });
-
-    final result = await LocationService().getCurrentPosition();
+    await widget.vm.loadLocationAndRoute(
+      workplaceCoords: _workplaceCoords,
+      isRemote: widget.item.isRemote,
+    );
     if (!mounted) return;
-
-    setState(() {
-      _locationResult = result;
-      _isLoadingLocation = false;
-    });
-
-    if (result.isSuccess && !widget.item.isRemote) {
-      await _loadRoute(result.position!);
-    } else {
-      _fitCameraToContent();
-    }
+    setState(() {});
+    _fitCameraToContent();
   }
 
   Future<void> _loadRoute(LatLng origin) async {
-    setState(() => _isLoadingRoute = true);
-    final route = await RouteService().fetchRoute(
+    await widget.vm.loadRoute(
       origin: origin,
       destination: _workplaceCoords,
     );
     if (!mounted) return;
-
-    setState(() {
-      _routeResult = route;
-      _isLoadingRoute = false;
-    });
+    setState(() {});
     _fitCameraToContent();
   }
 
@@ -1071,9 +1035,9 @@ class _InteractiveLocationMapState extends State<_InteractiveLocationMap> {
   Future<void> _handleGpsAction() async {
     final status = _locationResult?.status;
     if (status == LocationStatus.serviceDisabled) {
-      await LocationService().openLocationSettings();
+      await widget.vm.openLocationSettings();
     } else if (status == LocationStatus.permissionDeniedForever) {
-      await LocationService().openAppSettings();
+      await widget.vm.openAppSettings();
     }
     await _loadLocationAndRoute();
   }

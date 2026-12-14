@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../data/user_session.dart';
 import '../routes/app_routes.dart';
-import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
+import '../viewmodels/register_view_model.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/auth_tab_switcher.dart';
 import '../widgets/login_header.dart';
@@ -24,11 +23,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  final _vm = RegisterViewModel();
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _agreedToTerms = false;
   bool _submitted = false;
-  bool _isLoading = false;
+  bool get _isLoading => _vm.isLoading;
 
   String? _nameError;
   String? _emailError;
@@ -42,6 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _vm.dispose();
     super.dispose();
   }
 
@@ -135,17 +137,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
 
-    setState(() => _isLoading = true);
-    try {
-      await ApiService().register(
-        nama: name,
-        email: email,
-        password: password,
-      );
-      if (!mounted) return;
+    setState(() {});
+    final ok = await _vm.register(
+      name: name,
+      email: email,
+      password: password,
+    );
+    if (!mounted) return;
+    setState(() {});
 
-      UserSession().registerUser(name: name, email: email);
-
+    if (ok) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -156,20 +157,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
 
       Navigator.pushReplacementNamed(context, AppRoutes.login);
-    } on ApiException catch (e) {
-      if (!mounted) return;
+    } else if (_vm.errorMessage != null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(e.message),
+            content: Text(_vm.errorMessage!),
             backgroundColor: AppColors.error,
           ),
         );
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
     }
   }
 

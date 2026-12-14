@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../main.dart';
 
-/// Status izin dan Firebase Installation ID (modul 3.8), untuk uji notifikasi.
 class RegistrationCard extends StatelessWidget {
   const RegistrationCard({super.key});
 

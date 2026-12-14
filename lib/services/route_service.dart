@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
@@ -9,6 +10,7 @@ class RouteResult {
   final double? routeDistanceMeters;
   final double? durationSeconds;
   final bool isRoadRoute;
+  final String? errorMessage;
 
   const RouteResult({
     required this.points,
@@ -16,6 +18,7 @@ class RouteResult {
     this.routeDistanceMeters,
     this.durationSeconds,
     required this.isRoadRoute,
+    this.errorMessage,
   });
 }
 
@@ -23,6 +26,8 @@ class RouteService {
   static final RouteService _instance = RouteService._internal();
   factory RouteService() => _instance;
   RouteService._internal();
+
+  static const Duration _timeout = Duration(seconds: 15);
 
   http.Client _client = http.Client();
   Future<RouteResult> Function(LatLng origin, LatLng destination)? _testProvider;
@@ -73,9 +78,9 @@ class RouteService {
       '?overview=full&geometries=geojson',
     );
 
+    String? errorMessage;
     try {
-      final response =
-          await _client.get(url).timeout(const Duration(seconds: 10));
+      final response = await _client.get(url).timeout(_timeout);
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         final routes = decoded['routes'];
@@ -119,14 +124,21 @@ class RouteService {
           }
         }
       }
+    } on TimeoutException {
+      errorMessage = 'Server rute terlalu lama merespons. Menampilkan jarak garis lurus.';
+    } on SocketException {
+      errorMessage = 'Tidak ada koneksi internet. Menampilkan jarak garis lurus.';
+    } on http.ClientException {
+      errorMessage = 'Gagal terhubung ke layanan rute. Menampilkan jarak garis lurus.';
     } catch (_) {
-
+      errorMessage = 'Gagal memuat rute. Menampilkan jarak garis lurus.';
     }
 
     return RouteResult(
       points: [origin, destination],
       straightLineMeters: straightMeters,
       isRoadRoute: false,
+      errorMessage: errorMessage,
     );
   }
 }

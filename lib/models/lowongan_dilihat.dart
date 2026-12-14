@@ -1,5 +1,4 @@
 
-
 class LowonganDilihat {
   final String userId;
   final String jobId;

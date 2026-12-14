@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../data/lamaran_repository.dart';
 import '../models/cv_document.dart';
 import '../models/job.dart';
-import '../services/cv_picker.dart';
 import '../utils/lamaran_validators.dart';
+import '../viewmodels/lamaran_view_model.dart';
 import '../utils/validators.dart';
 import '../widgets/state_views.dart';
 
@@ -58,11 +57,11 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
   final _hpController = TextEditingController();
   final _pesanController = TextEditingController();
 
-  final _repository = LamaranRepository();
+  final _vm = LamaranFormViewModel();
 
-  bool _isSubmitting = false;
-  String? _errorMessage;
-  bool _simulateError = false;
+  bool get _isSubmitting => _vm.isSubmitting;
+  String? get _errorMessage => _vm.errorMessage;
+  bool get _simulateError => _vm.simulateError;
 
   CvDocument? get _cv => _cvKey.currentState?.value;
   CvDocument? get _extraDoc => _extraKey.currentState?.value;
@@ -81,6 +80,7 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     _emailController.dispose();
     _hpController.dispose();
     _pesanController.dispose();
+    _vm.dispose();
     super.dispose();
   }
 
@@ -96,7 +96,7 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
   ) async {
     if (_isSubmitting) return;
     try {
-      final doc = await CvPicker.pickCv();
+      final doc = await _vm.pickCv();
       if (!mounted || doc == null) return;
       key.currentState?.didChange(doc);
     } catch (e) {
@@ -116,36 +116,24 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
     final cv = _cv;
     if (cv == null) return;
 
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
+    setState(() {});
 
-    try {
-      final lamaran = await _repository.submit(
-        job: widget.job,
-        namaPelamar: _namaController.text.trim(),
-        email: _emailController.text.trim(),
-        noHp: _hpController.text.trim(),
-        pesan: _pesanController.text.trim(),
-        cv: cv,
-        dokumenTambahan: _extraDoc,
-        simulateError: _simulateError,
-      );
+    final lamaran = await _vm.submit(
+      job: widget.job,
+      namaPelamar: _namaController.text.trim(),
+      email: _emailController.text.trim(),
+      noHp: _hpController.text.trim(),
+      pesan: _pesanController.text.trim(),
+      cv: cv,
+      dokumenTambahan: _extraDoc,
+      simulateError: _simulateError,
+    );
 
-      if (!mounted) return;
-
+    if (!mounted) return;
+    if (lamaran != null) {
       Navigator.pop(context, lamaran);
-    } on LamaranException catch (e) {
-      if (!mounted) return;
-      setState(() => _errorMessage = e.message);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+    } else {
+      setState(() {});
     }
   }
 
@@ -172,7 +160,7 @@ class _LamaranFormScreenState extends State<LamaranFormScreen> {
 
   void _onMenuSelected(String value) {
     if (value == 'error') {
-      setState(() => _simulateError = !_simulateError);
+      setState(() => _vm.toggleSimulateError());
       _snack(_simulateError
           ? 'Mode simulasi gagal kirim: AKTIF'
           : 'Mode simulasi gagal kirim: nonaktif');

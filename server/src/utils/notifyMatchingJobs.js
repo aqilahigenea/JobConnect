@@ -3,10 +3,6 @@
 const pool = require('../db');
 const { sendToUser } = require('./push');
 
-// FR-15 (versi lowongan terbaru): saat preferensi disimpan, buat notifikasi
-// "Lowongan Baru" untuk lowongan yang sudah dibuka, cocok dengan preferensi,
-// dan terbit dalam 7 hari terakhir. Dedupe memakai kunci yang sama dengan
-// /notifications/sync ('baru'), sehingga lowongan yang sama tidak diberitahukan dua kali.
 const WINDOW_DAYS = 7;
 
 async function notifyMatchingJobs(userId, typeIds, fieldIds) {

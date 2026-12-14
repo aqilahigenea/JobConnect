@@ -1,17 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../data/db_helper.dart';
-import '../data/lamaran_repository.dart';
-import '../data/lowongan_dilihat_repository.dart';
-import '../data/notifikasi_repository.dart';
-import '../data/preferensi_repository.dart';
 import '../main.dart';
-import '../data/user_session.dart';
 import '../models/preferensi.dart';
 import '../routes/app_routes.dart';
+import '../viewmodels/profil_view_model.dart';
 
-/// Halaman Profil Mahasiswa & Pengaturan Preferensi Karir (Modul 3).
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
 
@@ -20,9 +14,11 @@ class ProfilScreen extends StatefulWidget {
 }
 
 class _ProfilScreenState extends State<ProfilScreen> {
-  final _repository = PreferensiRepository();
-  Preferensi? _preferensi;
-  bool _isLoading = true;
+  final _vm = ProfilViewModel(
+    onBeforeLogout: appCoordinator.unregisterDeviceIfAuthenticated,
+  );
+  Preferensi? get _preferensi => _vm.preferensi;
+  bool get _isLoading => _vm.isLoading;
 
   @override
   void initState() {
@@ -30,18 +26,19 @@ class _ProfilScreenState extends State<ProfilScreen> {
     _muatData();
   }
 
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
+
   Future<void> _muatData() async {
-    setState(() => _isLoading = true);
-    final data = await _repository.getPreferensi();
-    if (!mounted) return;
-    setState(() {
-      _preferensi = data;
-      _isLoading = false;
-    });
+    await _vm.loadPreferensi();
+    if (mounted) setState(() {});
   }
 
   Future<void> _bukaAturPreferensi() async {
-    // Jika belum ada preferensi, tampilkan halaman 'Preferensi Kosong' terlebih dahulu
+
     final routeTujuan = _preferensi == null || _preferensi!.isEmpty
         ? AppRoutes.preferensiKosong
         : AppRoutes.preferensiForm;
@@ -76,27 +73,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     if (yakin != true || !mounted) return;
 
-    // Lepas perangkat dari akun ini sebelum sesi dihapus
-    await pushNotificationService.unregisterDevice();
-    if (!mounted) return;
-    // Ambil Navigator sebelum ada await, agar tidak memakai context setelah async gap
     final navigator = Navigator.of(context);
 
-    // Hapus data lokal (SQLite) milik pengguna sebelumnya
-    try {
-      await DbHelper.db.clearAll();
-    } catch (_) {}
-    // Hapus baris preferensi pengguna ini dari SQLite (sebelum sesi dihapus)
-    try {
-      await PreferensiRepository().clearCache();
-    } catch (_) {}
+    await _vm.logout();
     if (!mounted) return;
-    // Bersihkan data pengguna sebelumnya sebelum sesi dihapus
-    LamaranRepository.clearCache();
-    LowonganDilihatRepository().reset();
-    NotifikasiRepository().reset();
-    UserSession().logout();
-    // Kembali ke route login dan hapus riwayat navigasi sebelumnya.
+
     navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
@@ -126,7 +107,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     if (yakin != true || !mounted) return;
 
-    await _repository.hapusPreferensi();
+    await _vm.hapusPreferensi();
     if (!mounted) return;
 
     ScaffoldMessenger.of(context)
@@ -183,7 +164,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  /// Kartu Informasi Profil Pengguna
   Widget _buildUserCard() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -205,7 +185,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
             radius: 28,
             backgroundColor: const Color(0xFF2563EB),
             child: Text(
-              UserSession().displayInitial,
+              _vm.displayInitial,
               style: GoogleFonts.inter(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -219,7 +199,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _preferensi?.namaPengguna ?? UserSession().fullName,
+                  _preferensi?.namaPengguna ?? _vm.fullName,
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -242,7 +222,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  /// Kartu Preferensi Pekerjaan (FR-11, FR-12, FR-13, FR-14)
   Widget _buildPreferenceCard() {
     final hasPref = _preferensi != null && !_preferensi!.isEmpty;
 
@@ -311,7 +290,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
               ),
             ),
           ] else ...[
-            // Tampilan jika preferensi sudah tersimpan (FR-12 Read)
+
             Text(
               'Jenis Pekerjaan:',
               style: GoogleFonts.inter(

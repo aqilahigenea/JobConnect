@@ -12,7 +12,6 @@ const router = express.Router();
 
 router.use(requireAuth);
 
-// Helper: insert notifikasi dengan INSERT IGNORE (dedupe via UNIQUE index)
 async function insertNotificationIfNew(userId, kind, targetId, dedupeKey, judul, pesan) {
   const [result] = await pool.query(
     `INSERT IGNORE INTO notifications
@@ -25,8 +24,6 @@ async function insertNotificationIfNew(userId, kind, targetId, dedupeKey, judul,
   return result.insertId;
 }
 
-// POST /notifications/sync?since=<ISO datetime>
-// Menjalankan simulasi status lamaran lalu 3 pengecekan notifikasi
 router.post('/sync', asyncHandler(async (req, res) => {
   let sinceDate = null;
   if (req.query.since !== undefined && req.query.since !== '') {
@@ -37,14 +34,12 @@ router.post('/sync', asyncHandler(async (req, res) => {
     sinceDate = parsed;
   }
 
-  // Ambil waktu server sebelum pengecekan untuk nilai since berikutnya
   const serverTime = new Date().toISOString();
 
   await advanceStatuses();
 
   const createdIds = [];
 
-  // a) Pengingat deadline < 24 jam untuk lowongan yang pernah dilihat
   const [deadlineJobs] = await pool.query(
     `SELECT j.id, j.judul, j.nama_pemberi_kerja, j.deadline_at
      FROM viewed_jobs vj
@@ -68,7 +63,6 @@ router.post('/sync', asyncHandler(async (req, res) => {
     if (id) createdIds.push(id);
   }
 
-  // b) Perubahan status lamaran (diproses / diterima / ditolak)
   const [appRows] = await pool.query(
     `SELECT a.id, a.status, j.judul, j.nama_pemberi_kerja
      FROM applications a
@@ -90,7 +84,6 @@ router.post('/sync', asyncHandler(async (req, res) => {
     if (id) createdIds.push(id);
   }
 
-  // c) Lowongan baru sesuai preferensi (berdasarkan published_at > since, bukan id)
   if (sinceDate) {
     const [prefRows] = await pool.query(
       'SELECT id FROM preferences WHERE user_id = ? LIMIT 1',
@@ -159,7 +152,6 @@ router.post('/sync', asyncHandler(async (req, res) => {
   });
 }));
 
-// GET /notifications -> riwayat notifikasi pengguna, terbaru dulu
 router.get('/', asyncHandler(async (req, res) => {
   const [rows] = await pool.query(
     `SELECT id, user_id, kind, target_id, dedupe_key, judul, pesan, created_at, read_at
@@ -171,7 +163,6 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json({ notifications: rows });
 }));
 
-// PATCH /notifications/:id/read -> tandai notifikasi sudah dibaca
 router.patch('/:id/read', asyncHandler(async (req, res) => {
   const notificationId = parsePositiveInt(req.params.id);
   if (!notificationId) {

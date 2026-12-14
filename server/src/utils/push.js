@@ -4,7 +4,6 @@ const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getMessaging } = require('firebase-admin/messaging');
 const pool = require('../db');
 
-// Kunci service account dibaca dari environment variable, tidak disimpan di repo
 function messaging() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) return null;
@@ -14,8 +13,6 @@ function messaging() {
   return getMessaging();
 }
 
-// Kirim notifikasi ke semua perangkat milik satu pengguna.
-// Gagal kirim tidak boleh menggagalkan request utama, jadi error hanya dicatat.
 async function sendToUser(userId, { title, body, type, targetId }) {
   try {
     const fcm = messaging();
@@ -30,7 +27,7 @@ async function sendToUser(userId, { title, body, type, targetId }) {
     const result = await fcm.sendEach(rows.map((r) => ({
       fid: r.fid,
       notification: { title, body },
-      data: { type, targetId: String(targetId) }, // nilai data FCM harus string
+      data: { type, targetId: String(targetId) },
       android: { priority: 'high', notification: { channelId: 'jobconnect_deadline_channel' } },
     })));
 
